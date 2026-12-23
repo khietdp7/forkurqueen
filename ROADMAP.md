@@ -14,7 +14,7 @@
 ## Later, in rough order
 
 1. Calibrate opponents against human results if players opt in to share any.
-2. More original puzzles for calculation, king safety and openings.
+2. Longer and harder original puzzles. The set has 549.
 3. Mirror opponent that plays like the user. Needs roughly 30 or more analysed games to be honest.
 4. Detect overloading, deflection and zwischenzug.
 5. More academy lessons and endgames.

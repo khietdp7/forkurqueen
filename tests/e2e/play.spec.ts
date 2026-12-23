@@ -4,6 +4,8 @@ import { Chess } from 'chess.js';
 import { guest, move, stored, watchErrors } from './helpers';
 
 test('guest plays a complete game against a random opponent and reviews it', async ({ page }) => {
+  // Opponents pause like people, so a long game can need minutes. A stall still fails within 20 seconds below.
+  test.setTimeout(300_000);
   const errors = watchErrors(page);
   await guest(page);
   await page.goto('/#/sparring');
