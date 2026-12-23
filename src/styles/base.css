@@ -580,6 +580,10 @@ main {
 .sq.last::before {
   background: var(--board-mark);
 }
+.sq.premove::before {
+  background: rgb(34 150 176 / 0.62);
+  box-shadow: inset 0 0 0 0.15rem rgb(10 60 74 / 0.8);
+}
 .sq.selected::before {
   background: rgb(137 101 246 / 0.65);
 }

@@ -201,7 +201,7 @@ export function explainMove(
       why = `${m.san} lets the king escape. ${shift(m, Your)}`;
       break;
     case 'moved-into-capture':
-      what = `${m.san} puts the ${a(c.piece)} on ${c.squares[0]}, where ${reply} wins it.`;
+      what = `${m.san} puts the ${a(c.piece)} on ${c.squares[0]}, where ${c.line[0]} wins it.`;
       why = `It costs ${pawns(c.material ?? 0)}. ${shift(m, Your)}`;
       spot = 'Before letting go of a piece, ask what can capture it on its new square.';
       break;

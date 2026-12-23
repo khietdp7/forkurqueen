@@ -91,8 +91,11 @@ export function PlayRoom() {
           <Board
             fen={s.fen}
             orientation={color}
-            movable={s.end || s.thinking || s.intervention || s.error ? null : color}
+            movable={s.end || s.intervention || s.error || (s.thinking && turn === color) ? null : color}
             onMove={(uci) => s.userMove(uci)}
+            premoves={s.premoves}
+            onPremove={s.premove}
+            onCancelPremoves={s.cancelPremoves}
             lastMove={moves.at(-1)?.uci}
             marks={marks}
             arrows={arrows}
@@ -156,6 +159,17 @@ export function PlayRoom() {
                   <span className="dim"> Goal: {scenario.goal === 'win' ? 'win' : 'hold the draw'}.</span>
                 )}
               </p>
+              {s.premoves.length > 0 && (
+                <div className="row">
+                  <span role="status">
+                    {s.premoves.length === 1 ? 'Premove' : 'Premoves'}:{' '}
+                    {s.premoves.map((u) => `${u.slice(0, 2)} to ${u.slice(2, 4)}`).join(', ')}
+                  </span>
+                  <button className="btn" onClick={s.cancelPremoves}>
+                    Cancel {s.premoves.length === 1 ? 'premove' : 'premoves'}
+                  </button>
+                </div>
+              )}
               {s.error && (
                 <div className="note error stack">
                   <p>{s.error}</p>
