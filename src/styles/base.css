@@ -891,6 +891,11 @@ main {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   gap: 1.25rem;
+  align-items: start;
+}
+/* Letters and numbers are unreadable at thumbnail size. */
+.gallery .coord {
+  display: none;
 }
 .gallery a,
 .gallery button {

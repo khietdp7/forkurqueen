@@ -6,7 +6,7 @@ export default defineConfig({
   timeout: 180_000,
   workers: process.env.CI ? 1 : 2,
   retries: 0,
-  use: { baseURL: 'http://localhost:4173', trace: 'off' },
+  use: { baseURL: 'http://localhost:4173', trace: 'off', actionTimeout: 15_000 },
   webServer: {
     command: 'npx vite build && npx vite preview --port 4173 --strictPort',
     port: 4173,

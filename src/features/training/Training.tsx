@@ -205,10 +205,12 @@ export function Training() {
               ))}
             </ol>
           </section>
-          <p>
-            {due} {due === 1 ? 'review' : 'reviews'} due, {mistakes} {mistakes === 1 ? 'mistake' : 'mistakes'}{' '}
-            from your games waiting.
-          </p>
+          {due + mistakes > 0 && (
+            <p>
+              Waiting for you: {due} due {due === 1 ? 'review' : 'reviews'} and {mistakes} new{' '}
+              {mistakes === 1 ? 'mistake' : 'mistakes'} from your games.
+            </p>
+          )}
           {gaps.map((g) => (
             <div className={`note ${g.notable ? 'gold' : ''}`} key={g.skill}>
               <p>

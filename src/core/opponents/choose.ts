@@ -85,7 +85,7 @@ function surfaceValue(m: Move, fen: string, elo: number, roll: number): number {
   const centre = (s: number) => 3.5 - Math.max(Math.abs(fileOf(s) - 3.5), Math.abs(rankOf(s) - 3.5));
   v += (centre(to) - centre(from)) * (m.piece === 'k' ? -12 : 10);
   // Most players notice that a piece can simply be taken; the weakest often do not.
-  const notices = roll < Math.min(0.97, 0.3 + elo / 1900);
+  const notices = roll < Math.min(0.97, 0.46 + elo / 2600);
   if (notices) {
     const loss = -seeCapture(board, from, to);
     if (loss > 0) v -= 90 * loss;
@@ -119,6 +119,22 @@ function bookMove(
   const max = Math.max(...options.map((o) => o.w), 0);
   const usable = options.filter((o) => o.w >= max * 0.04);
   return usable.length ? uciOf(rng.weighted(usable, (o) => o.w).m) : null;
+}
+
+const piecesLeft = (fen: string, side: Color) =>
+  parseBoard(fen).reduce(
+    (t, p) => t + (p && p.color === side && !'pk'.includes(p.type) ? PIECE_VALUE[p.type] : 0),
+    0,
+  );
+
+/** The textbook recipe against a bare king: take its squares away and bring your own king closer. */
+function squeeze(m: Move): number {
+  const c = new Chess(m.after);
+  const b = parseBoard(m.after);
+  const [mine, theirs] = [kingSquare(b, m.color), kingSquare(b, other(m.color))];
+  const edge = Math.max(Math.abs(fileOf(theirs) - 3.5), Math.abs(rankOf(theirs) - 3.5));
+  const apart = Math.max(Math.abs(fileOf(mine) - fileOf(theirs)), Math.abs(rankOf(mine) - rankOf(theirs)));
+  return edge * 12 - c.moves().length * 14 - apart * 12;
 }
 
 /** Layered human-like move choice; deterministic for a given opponent seed and position. */
@@ -168,7 +184,10 @@ export async function chooseMove(x: ChooseInput): Promise<OpponentChoice> {
   );
 
   const endgame = phaseOf(fen, 99) === 'endgame';
-  const lapse = lim.lapse * (endgame ? arch.endgameLapse : 1) * (x.lapseScale ?? 1);
+  // Mopping up against a nearly bare king is taught early; without this, won endings never finish.
+  const mopUp = best >= 500 && piecesLeft(fen, other(side)) <= 3;
+  const technique = mopUp ? Math.max(0.12, Math.min(1, 1 - (opponent.elo - 500) / 700)) : 1;
+  const lapse = lim.lapse * (endgame ? arch.endgameLapse : 1) * technique * (x.lapseScale ?? 1);
   // Mate in one is hard to miss: check for it before anything can lapse.
   const mate = candidates.find((c) => c.move.san.endsWith('#'));
   if (mate && rng.next() > lapse * 0.6) return { uci: mate.uci, via: 'judgement', effort: 0.1 };
@@ -179,21 +198,31 @@ export async function chooseMove(x: ChooseInput): Promise<OpponentChoice> {
       v:
         surfaceValue(m, fen, opponent.elo, rng.next()) +
         tasteOf(m, arch, king, side) +
-        rng.gauss() * (45 + Math.max(0, 900 - opponent.elo) * 0.35),
+        rng.gauss() * (45 + Math.max(0, 900 - opponent.elo) * 0.2),
     }));
     scored.sort((a, b) => b.v - a.v);
     return { uci: scored[0]!.uci, via: 'lapse', effort: effort * 0.5 };
   }
 
   // Positions far from equal are judged more coarsely, by people as well.
-  const spread = lim.noise * (1 + Math.min(1.5, Math.abs(best) / 700));
+  const spread = lim.noise * technique * (1 + (mopUp ? 0 : Math.min(1.5, Math.abs(best) / 700)));
   const tasteScale = Math.max(0.35, Math.min(1.2, lim.noise / 80));
   const pool = candidates.filter((c) => best - c.cp <= lim.maxConcession + (Math.abs(best) > 700 ? 150 : 0));
+  // Repeating a won position is noticed, unlike most mistakes.
+  const winning = best > 200 && opponent.elo >= 600;
+  const throwsWin = (c: Candidate) => {
+    chess.move(c.move.san);
+    const drawn = chess.isThreefoldRepetition();
+    chess.undo();
+    return drawn;
+  };
   let pick = pool[0]!;
   let top = -Infinity;
   for (const c of pool) {
+    if (winning && throwsWin(c)) continue;
     // Noise grows with how much there is to see: clear wins are noticed more reliably than nuances.
-    const v = c.cp + c.taste * tasteScale + rng.gauss() * spread * 0.6;
+    const guide = mopUp ? squeeze(c.move) * (1.1 - technique) : 0;
+    const v = c.cp + (guide || c.taste * tasteScale) + rng.gauss() * spread * 0.6;
     if (v > top) {
       top = v;
       pick = c;

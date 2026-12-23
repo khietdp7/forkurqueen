@@ -1,2 +1,43 @@
-# forkurqueen
-Intelligent chess analysis, adaptive sparring and personalized training platform
+# Fork Ur Queen
+
+Play smarter. Blunder less.
+
+A free chess improvement app that runs entirely in your browser. Bring your finished games or spar with generated opponents, find out what really decided them, and train on your own mistakes. No account, no ads, no server, no limits.
+
+- **Review** any game with Stockfish running on your device, explained in plain language.
+- **Spar** with opponents that have their own strength, style and blind spots, optionally hidden until the end.
+- **Chess DNA** shows which skills cost you points, with the evidence and the uncertainty.
+- **Train** with sessions built from your mistakes, due reviews and new positions near your level.
+- **Study** openings, endgames, short interactive lessons, or any position on a free analysis board.
+
+Your data stays in this browser. Use Settings, Your data to back it up. The app contacts a server only when you ask it to import public games from Chess.com. It is not affiliated with or endorsed by Chess.com.
+
+## Run it
+
+Needs Node 22 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Lint, types, unit and integration tests, build |
+| `npm run e2e` | Browser tests against the production build (first time: `npx playwright install chromium`) |
+| `npm run build` | Static site in `dist/` |
+
+## Host it
+
+`dist/` is a plain static site with relative paths and hash routes, so it works from any folder, GitHub Pages included. No special headers are needed. Nothing is deployed automatically.
+
+## Learn more
+
+- [INTELLIGENCE.md](INTELLIGENCE.md): how moves, skills, strength and recommendations are calculated, and their limits
+- [PROGRESS.md](PROGRESS.md) and [ROADMAP.md](ROADMAP.md): current state and what comes next
+- [CLAUDE.md](CLAUDE.md): architecture and rules for contributors
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): engine, pieces, data and fonts
+
+## Licence
+
+The owner has not chosen a licence for the app's own code yet. The bundled Stockfish build is GPL-3.0 and two piece sets are GPL-2.0-or-later, so distributing the site means meeting those terms. Choosing GPL-3.0-or-later for the project would be the simplest way.

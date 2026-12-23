@@ -1,0 +1,155 @@
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.09.03"]
+[Round "1"]
+[White "Tester"]
+[Black "Soren Undermine"]
+[Result "0-1"]
+[WhiteElo "1100"]
+[BlackElo "1148"]
+[TimeControl "600"]
+
+1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. Nc3 a6 5. e4 Bd7 6. a4 e6 7. Rb1 c5 8. dxc5 Bxc5 9. Be2 Bb4 10. Bd2 Qb6 11. Ne5 Bxc3 12. bxc3 Qc7 13. Bf4 Nc6 14. Nxd7 Qxf4 15. Nxf6+ Qxf6 16. Qc1 O-O 17. h3 Qd4 18. cxd4 Nxd4 19. O-O Nxe2+ 20. Kh2 Nxc1 21. Rfxc1 Rac8 22. Rxb7 Rc5 23. Kg1 c3 24. Re7 Re5 25. f3 g6 26. Rxc3 Rh5 27. Rc6 a5 28. Kh2 Rh4 29. e5 f6 30. Rc5 Rxa4 31. exf6 Rf7 32. Rxf7 Kxf7 33. Rc7+ Kg8 34. Ra7 g5 35. Rg7+ Kh8 36. Rxg5 Rd4 37. Re5 h6 38. Rxe6 Rh4 39. f7 Kg7 40. Ra6 Rb4 41. f8=B+ Kxf8 42. Re6 Kg7 43. Kg3 Rb5 44. f4 a4 45. Re5 Rxe5 46. fxe5 a3 47. Kh2 a2 48. Kg3 Kf8 49. Kf3 a1=Q 50. Kg4 Qxe5 51. g3 Qg5+ 52. Kf3 Qf6+ 53. Ke4 Ke7 54. Kd5 Qe6+ 55. Kd4 Qd6+ 56. Ke4 Qxg3 57. Kd4 Qf4+ 58. Kd5 Kd7 59. h4 h5 60. Kc5 Ke7 61. Kb5 Kd6 62. Kb6 Qa4 63. Kb7 Qa1 64. Kb8 Kd7 65. Kb7 Qa4 66. Kb8 Kc6 67. Kc8 Qa8# 0-1
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.09.10"]
+[Round "2"]
+[White "Ulla Skewers"]
+[Black "Tester"]
+[Result "1-0"]
+[WhiteElo "1184"]
+[BlackElo "1100"]
+[TimeControl "600"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Qh5 Qd7 6. Bd2 cxd4 7. Bd3 h6 8. Bf4 Be7 9. Nh3 g5 10. Nxg5 hxg5 11. Qxh8 gxf4 12. Be2 Kf8 13. O-O f6 14. cxd4 b6 15. Nd2 Bb4 16. Nb1 Qg7 17. Qxg7+ Kxg7 18. exf6+ Kh6 19. f7 Nf6 20. Bd1 Bd7 21. a3 Be7 22. Re1 Kg5 23. Nd2 Bf8 24. h4+ Kg6 25. Nf3 Kg7 26. Bb3 b5 27. Bc2 a6 28. Reb1 Ng4 29. b4 Be7 30. Kf1 Rc8 31. f8=R Bxf8 32. h5 Nh2+ 33. Nxh2 Be7 34. Ra2 Nxd4 35. Bg6 Nc6 36. Re1 Kf8 37. h6 Bg5 38. Ng4 a5 39. bxa5 e5 40. a4 f3 41. Nxe5 fxg2+ 42. Kxg2 Bh3+ 43. Kxh3 bxa4 44. Rxa4 Nxe5 45. Bf5 Rc6 46. Rxe5 Rc7 47. Rb4 Kg8 48. Kg2 Kf8 49. Rxd5 Bd2 50. Rb8+ Kf7 51. Rd6 Bxh6 52. Rd4 Bf4 53. Rf8+ Kg7 54. Rfd8 Be5 55. Bg4 Bxd4 56. Rxd4 Kh6 57. Rd6+ Kg5 58. Bd7 Rc3 59. Bh3 Rc2 60. Rd4 Rb2 61. Bd7 Rb7 62. a6 Ra7 63. Rd5+ Kh6 64. Bb5 Ra8 65. Rc5 Rg8+ 66. Kf3 Rg7 67. Kf4 Rg5 68. Rxg5 Kh7 69. a7 Kh8 70. Ba4 Kh7 71. a8=R Kh6 72. Rh8# 1-0
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.09.17"]
+[Round "3"]
+[White "Tester"]
+[Black "Zeno Outposte"]
+[Result "1-0"]
+[WhiteElo "1100"]
+[BlackElo "1167"]
+[TimeControl "600"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. g3 c5 5. dxc5 d4 6. Nb5 Bg7 7. Nxd4 Ne4 8. Ngf3 e5 9. Nd2 Qxd4 10. e3 Nxf2 11. Qa4+ Qd7 12. Qxd7+ Kxd7 13. Kxf2 Nc6 14. Ke1 Nb4 15. Rb1 Kd8 16. a3 Nc2+ 17. Ke2 Bf5 18. Bg2 Rb8 19. Ne4 Bxe4 20. Bxe4 Nd4+ 21. Kd3 Nb5 22. a4 Kc7 23. Rf1 Nd6 24. b4 f5 25. cxd6+ Kd8 26. Rd1 Rf8 27. Bg2 e4+ 28. Ke2 Ke8 29. Bb2 Bxb2 30. Bxe4 fxe4 31. d7+ Ke7 32. Rxb2 a5 33. h4 b6 34. Ke1 Rf6 35. Rd5 h5 36. Rb1 Rf3 37. d8=B+ Rxd8 38. Ke2 Rxg3 39. Kd1 Rd6 40. Rb2 Rf3 41. Rb3 axb4 42. Rxb4 Rh3 43. Rxd6 Kxd6 44. Rxb6+ Kc7 45. Rb3 Rf3 46. Kc1 g5 47. hxg5 Rf1+ 48. Kc2 Rg1 49. Kb2 h4 50. a5 Kc6 51. a6 Rg2+ 52. Kc3 Rg4 53. a7 Kc5 54. a8=Q Kd6 55. Qd5+ Ke7 56. Rb7+ Ke8 57. Qg8# 1-0
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.09.24"]
+[Round "4"]
+[White "Domi Tempo"]
+[Black "Tester"]
+[Result "1-0"]
+[WhiteElo "1067"]
+[BlackElo "1100"]
+[TimeControl "600"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 Bd7 5. Bd3 exd3 6. cxd3 Ng8 7. h3 Qc8 8. Be3 g6 9. Nge2 Na6 10. g3 h5 11. Bc1 Bxh3 12. Rxh3 Qxh3 13. Qb3 O-O-O 14. Be3 Nf6 15. Kd1 Qh2 16. a3 Qh3 17. Kd2 Kb8 18. Nb1 Qd7 19. Ra2 Kc8 20. Nbc3 Re8 21. Ng1 c6 22. Na4 Ne4+ 23. fxe4 Rd8 24. Qxf7 c5 25. Nc3 cxd4 26. Ke2 Nc7 27. Nf3 dxc3 28. Bd4 h4 29. g4 e5 30. Nxe5 Qa4 31. Bxc3 Rh6 32. g5 Qc2+ 33. Bd2 Kb8 34. Qf6 Rd4 35. Qxf8+ Ne8 36. gxh6 a6 37. Nd7+ Kc8 38. Nc5 Qb1 39. Ba5 b6 40. h7 Qc2+ 41. Kf3 Rxd3+ 42. Nxd3 Qxd3+ 43. Kg2 h3+ 44. Kf2 bxa5 45. b3 Qd4+ 46. Kf3 Qd1+ 47. Re2 Qf1+ 48. Rf2 Qd3+ 49. Kg4 Kb7 50. Qf4 Kc8 51. Rd2 Qb1 52. Kg3 h2 53. Qg4+ Kb7 54. Kxh2 Ng7 55. h8=Q Nh5 56. Qg5 Qxe4 57. Rf2 Nf4 58. a4 Ne6 59. Qe7+ Kb6 60. Qc3 g5 61. Kg3 Qh4+ 62. Kg2 Qe4+ 63. Kh3 Qd4 64. Qxd4+ Nxd4 65. Rf6+ Nc6 66. Qd8+ Kb7 67. Qd7+ Kb6 68. Rxc6# 1-0
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.10.03"]
+[Round "5"]
+[White "Tester"]
+[Black "Kaia Endicott"]
+[Result "1/2-1/2"]
+[WhiteElo "1100"]
+[BlackElo "1317"]
+[TimeControl "600"]
+
+1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Be3 Bd7 5. cxd5 exd5 6. Qb3 a6 7. Qd1 Ra7 8. Nbd2 h6 9. Qb3 Be6 10. a4 Bb4 11. Qxb4 Bg4 12. Ne5 Nbd7 13. Ra3 c6 14. Nxd7 Kxd7 15. Rd3 Qe8 16. Rb3 b5 17. Qc5 Qb8 18. axb5 cxb5 19. Kd1 Be6 20. Qc2 Rc7 21. Qc6+ Rxc6 22. g3 Ke7 23. Bg2 Qf8 24. Rd3 Qd8 25. Be4 Qc7 26. Nb3 dxe4 27. Nc5 Rxc5 28. dxc5 Nd5 29. Rb3 Qd7 30. Bd4 Nc7 31. Rc3 Bg4 32. f3 Rd8 33. fxg4 Nd5 34. Rf1 Nb4 35. Kc1 Qd5 36. c6 Na2+ 37. Kb1 Nxc3+ 38. Bxc3 Qe6 39. Rc1 e3 40. Bxg7 Ra8 41. Re1 Rc8 42. Rf1 Qxc6 43. Re1 Kd6 44. Bxh6 Qg2 45. Bxe3 Kc6 46. Ka2 f6 47. Rc1+ Kb7 48. Rxc8 Kxc8 49. Bb6 Qd5+ 50. Ka1 Qd1+ 51. Ka2 Qa4+ 52. Kb1 Qd1+ 53. Ka2 Qd5+ 54. Ka3 Qd6+ 55. Ka2 Qe6+ 56. Kb1 Qe4+ 57. Kc1 Qc6+ 58. Kb1 Qe4+ 59. Ka1 Qa4+ 60. Kb1 Qd1+ 61. Ka2 1/2-1/2
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.10.10"]
+[Round "6"]
+[White "Yuna Trébuchet"]
+[Black "Tester"]
+[Result "0-1"]
+[WhiteElo "1000"]
+[BlackElo "1100"]
+[TimeControl "600"]
+
+1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5 f5 6. Nf7 Kxf7 7. Bc4+ Ke8 8. Bxg8 Qe7 9. Bd5 a6 10. d4 c6 11. O-O fxe4 12. Qxg4 cxd5 13. Nc3 Qg7 14. Qxg7 Bxg7 15. Nxd5 Bxd4+ 16. Kh2 Bc5 17. Bxf4 d6 18. Rae1 b5 19. c3 Bd7 20. Nf6+ Kf7 21. Nxd7 Nxd7 22. Bxd6+ Ke6 23. Rxe4+ Kd5 24. Re7 Nb8 25. Rd1+ Kc6 26. Rc7+ Kb6 27. Rxc5 Nc6 28. Be5 Rhf8 29. Rd7 Kxc5 30. Bd4+ Nxd4 31. b4+ Kc4 32. Rc7+ Kd3 33. g4 Rad8 34. g5 Rb8 35. cxd4 Rf4 36. d5 Rxb4 37. Re7 Rg8 38. Re5 Ra4 39. Re6 Rd8 40. Kg2 Kd2 41. h5 b4 42. Kf3 Rd7 43. g6 hxg6 44. Rf6 Kc3 45. hxg6 Kd2 46. Kg4 Ke2 47. Rf8 b3+ 48. Kf5 b2 49. Rb8 Kd1 50. Rb3 Rd4 51. g7 Rd8 52. Ke6 Re4+ 53. Kf6 Kc2 54. g8=N Rxd5 55. Rb8 b1=N 56. Rc8+ Kd1 57. Nh6 Rh4 58. Ng8 Rh2 59. Ke6 Ra5 60. Kf6 Ra3 61. Ne7 Rh6+ 62. Kf5 Rb6 63. Rc5 Rb5 64. Re5 Kc1 65. Rxb5 axb5 66. Ng6 Nc3 67. Ke5 Ra4 68. Ke6 Ra6+ 69. Kf5 Rxg6 70. Ke5 Rc6 71. a3 Kd2 72. Kf4 Rc5 73. Kg3 Kc2 74. Kg4 Kc1 75. Kf4 Kb1 76. Ke3 Rd5 77. Kf3 Re5 78. a4 bxa4 79. Kg2 Rf5 80. Kg1 Ka1 81. Kg2 Rg5+ 82. Kh2 Kb1 83. Kh3 a3 84. Kh2 Rg1 85. Kh3 Rg5 86. Kh2 a2 87. Kh3 a1=Q 88. Kh4 Ne4 89. Kh3 Qh8# 0-1
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.10.17"]
+[Round "7"]
+[White "Tester"]
+[Black "Ulla Zugmann"]
+[Result "1/2-1/2"]
+[WhiteElo "1100"]
+[BlackElo "1005"]
+[TimeControl "600"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Bf8 5. Re1 Be7 6. a3 b6 7. Be2 Bb7 8. Bc4 a5 9. Bd5 Bc5 10. b3 Nge7 11. d3 Qc8 12. Kh1 Nxd5 13. exd5 Ne7 14. h3 Bxd5 15. Bf4 Bxf3 16. Qc1 Bd5 17. Bg3 Bb7 18. Qb2 Bxg2+ 19. Kxg2 Rf8 20. b4 axb4 21. Bxe5 f5 22. Kh2 Bxf2 23. Re2 bxa3 24. Qc3 Bc5 25. d4 Bd6 26. Rf2 h6 27. Bxd6 cxd6 28. Qg3 Rf7 29. Nxa3 f4 30. Qg1 Kf8 31. Qb1 Qd8 32. Rg2 Nf5 33. Qb3 Qf6 34. Qf3 Ra4 35. Ra2 Rxa3 36. Qxa3 Qh4 37. Rb2 Kg8 38. Rb1 Qf6 39. Qa7 Kh7 40. Qa8 Nxd4 41. Qe4+ Kg8 42. Rxb6 g5 43. Qd5 Kf8 44. Rf2 Nc6 45. Rb7 g4 46. Qc4 Ne5 47. Rb8+ Kg7 48. Qf1 gxh3 49. Qg1+ Qg5 50. c4 Kh7 51. Qxg5 hxg5 52. Kh1 Kh6 53. Rc2 Kh7 54. c5 Re7 55. Rc8 dxc5 56. Rf8 d5 57. Rd8 Ng6 58. Rxd5 g4 59. Rcxc5 Kg7 60. Rc3 Kh6 61. Kh2 g3+ 62. Kxh3 Re6 63. Rd1 Re8 64. Rcc1 Re5 65. Rc3 Kh7 66. Rb3 Kg7 67. Rd8 Re4 68. Rc3 Ne5 69. Rd5 Kf7 70. Ra5 Re1 71. Rxg3 Rh1+ 72. Kg2 fxg3 73. Ra3 Ke8 74. Re3 Kd8 75. Re2 Rh2+ 76. Kxg3 Rxe2 77. Kf4 Ke8 78. Kf5 Rf2+ 79. Kxe5 Rb2 80. Ke6 Re2+ 81. Kd6 Re3 82. Kc6 Re6+ 83. Kc5 Re4 84. Kc6 Rh4 85. Kd5 Rh3 86. Kd6 Rh4 87. Ke5 Kd8 88. Ke6 Rh1 89. Kf6 Ke8 90. Ke5 Rf1 91. Kd5 Kf8 92. Ke4 Re1+ 93. Kd4 Ke7 94. Kd5 Re3 95. Kc6 Rc3+ 96. Kb5 Rf3 97. Ka5 Rf4 98. Ka6 Rc4 99. Kb6 Kd7 100. Kb5 Rd4 1/2-1/2
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.10.24"]
+[Round "8"]
+[White "Pavo Fianchi"]
+[Black "Tester"]
+[Result "0-1"]
+[WhiteElo "1183"]
+[BlackElo "1100"]
+[TimeControl "600"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. cxd5 Nxd5 5. Rb1 Bf5 6. Qa4+ Nd7 7. Nxd5 a6 8. Qc4 Bxb1 9. Nxc7+ Qxc7 10. Qxc7 Bf5 11. e4 Bh6 12. Bxh6 Bxe4 13. Bc4 Nb6 14. Ne2 Bxg2 15. Qxb6 Bxh1 16. Kf1 Be4 17. Qd8+ Rxd8 18. a3 Bb1 19. Bxf7+ Kxf7 20. f3 b6 21. Ng3 Rhg8 22. d5 Rc8 23. h3 Rgd8 24. Kg2 Ke8 25. Ne2 Rc5 26. b3 Bc2 27. Nd4 Bd1 28. h4 Rc7 29. Bg7 Bxf3+ 30. Kf1 Ra8 31. Bh6 a5 32. d6 Rc3 33. h5 Ra7 34. hxg6 hxg6 35. Bf4 a4 36. Ne6 exd6 37. Nd4 Ba8 38. bxa4 Rc4 39. Nb3 Kf7 40. Kg1 Rd7 41. Bc1 Re7 42. Bh6 Rce4 43. Bg5 R7e5 44. Nc5 dxc5 45. Bf6 Kxf6 46. Kh2 Rg4 47. Kh3 Rg2 48. a5 Rh5# 0-1
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.11.03"]
+[Round "9"]
+[White "Tester"]
+[Black "Pavo Undermine"]
+[Result "0-1"]
+[WhiteElo "1100"]
+[BlackElo "1118"]
+[TimeControl "600"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bd2 a5 5. Qc1 Bd7 6. Qc2 dxc4 7. Nf3 Rg8 8. Bf4 Bb4 9. Be5 Bxc3+ 10. Qxc3 Nc6 11. Bxf6 Qxf6 12. e4 Qf4 13. Be2 O-O-O 14. e5 Qe4 15. Rc1 Qf4 16. g3 Qe4 17. Qd2 h6 18. O-O Nb4 19. Rb1 Rgf8 20. a3 Na6 21. Rbe1 Qd5 22. Rd1 Nb8 23. Qe1 Bc6 24. Qd2 f5 25. Qc1 Rg8 26. h3 Rh8 27. b4 axb4 28. Rd2 bxa3 29. Bd1 Nd7 30. g4 b5 31. gxf5 Kb7 32. Ba4 Rc8 33. Rfd1 bxa4 34. f6 a2 35. Qc2 Rhf8 36. Nh2 Qh1# 0-1
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.11.10"]
+[Round "10"]
+[White "Maro Rookwell"]
+[Black "Tester"]
+[Result "1-0"]
+[WhiteElo "1050"]
+[BlackElo "1100"]
+[TimeControl "600"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. Bxc6 bxc6 6. d3 Bb7 7. Nc3 Bd6 8. Bg5 c5 9. Nd2 O-O 10. Bxf6 Qxf6 11. Rc1 Rab8 12. O-O Qe6 13. Nc4 f5 14. Rb1 fxe4 15. Nxd6 cxd6 16. dxe4 Qe7 17. f3 a5 18. Qe1 Ra8 19. Qd2 Rfd8 20. g3 Kh8 21. g4 Rf8 22. Rbc1 Rf6 23. Qe3 Raf8 24. Nb5 a4 25. c4 Rc8 26. Rc2 Kg8 27. Re1 Kf7 28. Rd2 Rb8 29. Qd3 Bc6 30. Nxd6+ Rxd6 31. Qxd6 Qxd6 32. Rxd6 h5 33. a3 hxg4 34. h4 gxh3 35. Ra1 Rb3 36. Kf2 Re3 37. Kxe3 h2 38. Rh1 g6 39. Rxh2 Ke8 40. Rh7 Kf8 41. Rxg6 Bb7 42. Rhg7 Ke8 43. Re6+ dxe6 44. Rxb7 Kd8 45. Rg7 Ke8 46. Kd2 Kf8 47. Rg6 Ke8 48. Rg2 Kd8 49. Rg7 Kc8 50. Kd3 Kd8 51. Kd2 Ke8 52. Rc7 Kd8 53. Rxc5 Kd7 54. Kd1 Kd6 55. Rc8 Ke7 56. c5 Kf7 57. Kc2 Ke7 58. Ra8 Kd7 59. Kc3 Ke7 60. Kc4 Kf6 61. c6 Kg6 62. c7 Kh6 63. Rf8 Kh7 64. c8=Q Kg6 65. Qxe6+ Kh5 66. Qg4+ Kh6 67. Rh8# 1-0
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.11.17"]
+[Round "11"]
+[White "Tester"]
+[Black "Domi Pinner"]
+[Result "1-0"]
+[WhiteElo "1100"]
+[BlackElo "1031"]
+[TimeControl "600"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. a4 Ne4 5. Bf4 Bg4 6. Ne5 Bf5 7. g4 Bc8 8. Nd2 Na6 9. Nxe4 e6 10. Bg5 f6 11. Qc1 dxe4 12. c5 Qxd4 13. Nc4 fxg5 14. Bh3 Bxc5 15. b3 Qf6 16. Bg2 Qd4 17. O-O Bb4 18. Bxe4 Rg8 19. Qc2 Bd7 20. Bd3 Rb8 21. Rad1 Qc5 22. Bxh7 Ke7 23. Bxg8 Rxg8 24. Qh7 Rf8 25. a5 Rf7 26. Qh8 g6 27. Ne5 Be8 28. Nxg6# 1-0
+
+[Event "Synthetic test game"]
+[Site "Fork Ur Queen self-play"]
+[Date "2026.11.24"]
+[Round "12"]
+[White "Domi Zugmann"]
+[Black "Tester"]
+[Result "0-1"]
+[WhiteElo "1116"]
+[BlackElo "1100"]
+[TimeControl "600"]
+
+1. d4 f5 2. c4 Nf6 3. g3 e6 4. Bg2 Bb4+ 5. Bd2 Bxd2+ 6. Nxd2 Na6 7. b3 d6 8. a3 Ng4 9. Bf3 Qg5 10. b4 h6 11. Bxg4 fxg4 12. h4 Qf6 13. e3 e5 14. c5 Be6 15. Rc1 O-O 16. Ne4 Qg6 17. Nd2 exd4 18. cxd6 Qf5 19. Qe2 cxd6 20. exd4 Bd5 21. Rc4 Bxh1 22. f4 Rf7 23. Rc3 b5 24. Rd3 Kh7 25. Qf3 Bxf3 26. Rc3 Re8+ 27. Ne4 Rxe4+ 28. Kd2 Nxb4 29. Nxf3 Nd5 30. Rc4 gxf3 31. Rc2 Qe6 32. Rb2 Rc7 33. Rb1 Rxd4# 0-1
