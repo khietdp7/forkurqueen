@@ -33,8 +33,8 @@ export function splitPgn(text: string): string[] {
 }
 
 const clean = (s: string | undefined, max = 80) =>
-  // eslint-disable-next-line no-control-regex
   (s ?? '')
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '')
     .trim()
     .slice(0, max);

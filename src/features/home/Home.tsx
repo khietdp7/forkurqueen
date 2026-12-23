@@ -2,7 +2,7 @@ import { ArrowRight, FlaskConical, Import, Swords, Target } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Board } from '@/components/Board';
-import { ago, Page, RatingChart } from '@/components/ui';
+import { ago, agoInline, Page, RatingChart } from '@/components/ui';
 import { explainMove } from '@/core/coaching/coach';
 import { fenBefore, opponentOf, resultFor } from '@/core/chess/game';
 import { assess, rankWeaknesses } from '@/core/player-model/assess';
@@ -71,7 +71,7 @@ export function Home() {
           {moment && x ? (
             <section className="stack" style={{ '--gap': '0.6rem' } as React.CSSProperties}>
               <p className="dim">
-                From your game against {opponentOf(moment.game)}, {ago(moment.game.playedAt).toLowerCase()}
+                From your game against {opponentOf(moment.game)}, {agoInline(moment.game.playedAt)}
               </p>
               <h2 style={{ fontSize: '1.5rem' }}>{x.headline}</h2>
               <p>{x.what}</p>

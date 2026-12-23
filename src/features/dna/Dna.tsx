@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ago, Choices, Empty, Page } from '@/components/ui';
+import { agoInline, Choices, Empty, Page } from '@/components/ui';
 import { fenBefore, opponentOf } from '@/core/chess/game';
 import {
   assess,
@@ -158,7 +158,7 @@ export function Dna() {
             {thin
               .map(
                 (s) =>
-                  `${SKILLS[s.skill].name.toLowerCase()} (${s.opportunities} ${s.opportunities === 1 ? 'chance' : 'chances'} in ${s.games} ${s.games === 1 ? 'game' : 'games'})`,
+                  `${SKILLS[s.skill].name.toLowerCase()} (${s.opportunities ? `${s.opportunities} ${s.opportunities === 1 ? 'chance' : 'chances'} in ${s.games} ${s.games === 1 ? 'game' : 'games'}` : 'no chances seen yet'})`,
               )
               .join(', ')}
             .
@@ -208,8 +208,7 @@ function Evidence({ s }: { s: SkillAssessment }) {
       <p className="dim small num">
         {s.successes} of {s.opportunities} chances taken in {s.games} games ({parts.join(', ')}). After
         weighting for source, age and same-game overlap that is worth about {Math.round(s.effectiveN)}{' '}
-        independent observations. Latest evidence: {ago(s.updatedAt).toLowerCase()}. Method version{' '}
-        {s.version}.
+        independent observations. Latest evidence: {agoInline(s.updatedAt)}. Method version {s.version}.
       </p>
       {s.examples.length > 0 && (
         <>

@@ -19,7 +19,7 @@ const TABLE: [number, StrengthLimits][] = [
   [300, { noise: 420, lapse: 0.539, nodes: 4000, bookPlies: 3, maxConcession: 1160 }],
   [600, { noise: 324, lapse: 0.431, nodes: 5000, bookPlies: 4, maxConcession: 887 }],
   [900, { noise: 240, lapse: 0.334, nodes: 6000, bookPlies: 5, maxConcession: 654 }],
-  [1200, { noise: 163, lapse: 0.237, nodes: 7500, bookPlies: 7, maxConcession: 416 }],
+  [1200, { noise: 142, lapse: 0.205, nodes: 8500, bookPlies: 7, maxConcession: 360 }],
   [1500, { noise: 92, lapse: 0.128, nodes: 14000, bookPlies: 10, maxConcession: 230 }],
   [1800, { noise: 64, lapse: 0.083, nodes: 22000, bookPlies: 13, maxConcession: 168 }],
   [2100, { noise: 42, lapse: 0.05, nodes: 36500, bookPlies: 16, maxConcession: 119 }],

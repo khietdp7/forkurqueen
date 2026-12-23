@@ -346,6 +346,9 @@ export const ago = (t: number): string => {
   return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
+/** The same, for use inside a sentence. */
+export const agoInline = (t: number) => ago(t).replace(/^(Today|Yesterday|Date)/, (w) => w.toLowerCase());
+
 export function download(name: string, text: string, type = 'application/json') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type }));

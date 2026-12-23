@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useApp } from '@/app/store';
 import { Board } from '@/components/Board';
 import { Solver } from '@/components/Solver';
-import { ago, Choices, Page } from '@/components/ui';
+import { agoInline, Choices, Page } from '@/components/ui';
 import { parseBoard, PIECE_NAME, toIndex, turnOf } from '@/core/chess/board';
 import { lineToSan, numberLine } from '@/core/chess/game';
 import { SKILLS } from '@/core/player-model/evidence';
@@ -233,7 +233,7 @@ export function Puzzles() {
                     </span>
                     <span className={a.correct ? (a.hints ? 'warn' : 'good') : 'bad'}>
                       {a.correct ? (a.hints ? 'With a hint' : 'Solved') : 'Missed'}
-                      <span className="dim small">, {ago(a.at).toLowerCase()}</span>
+                      <span className="dim small">, {agoInline(a.at)}</span>
                     </span>
                   </li>
                 ))}

@@ -16,6 +16,7 @@ import type {
 import { PIECE_NAME } from '../chess/board';
 import { fenBefore, numberLine, opponentOf, resultFor } from '../chess/game';
 import { formatScore } from '../engine/score';
+import { describePurpose, purposeOf } from '../tactics/purpose';
 import { SKILLS, skillOfMistake } from '../player-model/evidence';
 
 export const CLASS_INFO: Record<MoveClass, { label: string; symbol: string; meaning: string }> = {
@@ -226,11 +227,28 @@ export function explainMove(
       what = `${best} was available. It ${motif?.does ?? 'wins material'}${c.motif === 'hanging' && c.piece ? ` (the ${a(c.piece)} on ${c.squares[0]})` : ''}.`;
       why = `Playing ${m.san} instead leaves ${pawns(c.material ?? 0)} on the board.`;
       break;
-    case 'unclear':
-      uncertain = true;
-      what = `The engine prefers ${best ?? 'another move'} here, and the difference is real.`;
-      why = `${shift(m, Your)} The reason is not a simple tactic, so rather than guess, here is the line it relies on.`;
-      spot = undefined;
+    case 'unclear': {
+      const purpose =
+        best && m.altLines[0]
+          ? purposeOf({
+              fen,
+              fenAfter: game.moves[m.ply - 1]!.fenAfter,
+              bestLine: m.altLines[0].uci,
+              replyLine: m.replyUci,
+            })
+          : null;
+      if (purpose) {
+        const d = describePurpose(purpose, best!, { your: Your.toLowerCase(), opponent: opp });
+        what = d.what;
+        spot = mine ? d.spot : undefined;
+        uncertain = !purpose.material;
+      } else {
+        uncertain = true;
+        what = `The engine prefers ${best ?? 'another move'} here, and the difference is real.`;
+        why = `${shift(m, Your)} The reason is not a simple tactic, so rather than guess, here is the line it relies on.`;
+        spot = undefined;
+      }
+    }
   }
   const skill = skillOfMistake(m).skill;
   const instead = best

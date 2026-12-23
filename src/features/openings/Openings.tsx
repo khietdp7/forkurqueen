@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '@/app/store';
 import { Board } from '@/components/Board';
-import { ago, Choices, Empty, Page } from '@/components/ui';
+import { agoInline, Choices, Empty, Page } from '@/components/ui';
 import { numberLine, opponentOf, playUci, START_FEN } from '@/core/chess/game';
 import { loadOpenings, type OpeningBook } from '@/core/chess/openings';
 import { checkup, firstDeparture, resultsAt, scoreOf, type Tally } from '@/core/openings/personal';
@@ -353,8 +353,7 @@ function Repertoire({
           <ul className="list">
             {left.slice(0, 8).map(({ g, d }) => (
               <li key={g.id} style={{ padding: '0.6rem 0' }}>
-                <Link to={`/games/${g.id}?ply=${d.ply + 1}`}>{opponentOf(g)}</Link>,{' '}
-                {ago(g.playedAt).toLowerCase()}
+                <Link to={`/games/${g.id}?ply=${d.ply + 1}`}>{opponentOf(g)}</Link>, {agoInline(g.playedAt)}
                 <p className="small dim">
                   {d.by === 'you' ? 'You' : 'Your opponent'} played {d.played} on move{' '}
                   {Math.floor(d.ply / 2) + 1}. Your line has {d.expected}.

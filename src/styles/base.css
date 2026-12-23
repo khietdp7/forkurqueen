@@ -347,14 +347,16 @@ input[type='checkbox'] {
 .tabs {
   display: flex;
   gap: 0.25rem;
-  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px var(--line);
 }
 .tabs button {
+  flex: none;
   background: none;
   border: 0;
   border-bottom: 2px solid transparent;
   padding: 0.5rem 0.75rem;
-  margin-bottom: -1px;
   color: var(--dim);
   cursor: pointer;
   font-weight: 550;

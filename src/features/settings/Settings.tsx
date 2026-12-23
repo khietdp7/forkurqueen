@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { DEFAULT_SETTINGS, createProfile, PERFORMANCE, type Settings as S, useApp } from '@/app/store';
 import { Board } from '@/components/Board';
-import { ago, Choices, download, Modal, MultiChoices, Page } from '@/components/ui';
+import { agoInline, Choices, download, Modal, MultiChoices, Page } from '@/components/ui';
 import { COACHES } from '@/core/coaching/coach';
 import { SKILLS } from '@/core/player-model/evidence';
 import { GOALS, LEVELS } from '@/features/onboarding/Onboarding';
@@ -163,7 +163,7 @@ function Profile({ profile }: { profile: PlayerProfile }) {
           {profiles.map((p) => (
             <li key={p.id} className="row between" style={{ padding: '0.6rem 0' }}>
               <span>
-                {p.name} <span className="small dim">since {ago(p.createdAt).toLowerCase()}</span>
+                {p.name} <span className="small dim">since {agoInline(p.createdAt)}</span>
               </span>
               {p.id === profile.id ? (
                 <span className="good small">In use</span>

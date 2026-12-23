@@ -70,6 +70,7 @@ export function GameLab() {
       </Page>
     );
   const retry = Number(params.get('retry'));
+  const initial = retry || Number(params.get('ply')) || 0;
   const ex = retry ? exercises.find((e) => e.ply === retry) : undefined;
   if (ex)
     return (
@@ -94,12 +95,12 @@ export function GameLab() {
     );
   return (
     <Lab
-      key={id}
+      key={`${id}:${initial}`}
       game={game}
       analysis={analysis}
       exercises={exercises}
       profile={profile}
-      initialPly={retry || Number(params.get('ply')) || 0}
+      initialPly={initial}
     />
   );
 }

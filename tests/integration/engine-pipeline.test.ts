@@ -23,6 +23,23 @@ beforeAll(async () => {
 afterAll(() => engine.dispose());
 
 describe('real engine', () => {
+  it('lets an ordinary opponent finish a won queen ending', async () => {
+    const chess = new Chess('8/8/8/3k4/8/8/8/KQ6 w - - 0 1');
+    const me = opponent({ elo: 1100, seed: 3 });
+    for (let i = 0; i < 90 && !chess.isGameOver(); i++) {
+      if (chess.turn() === 'w') {
+        const m = await chooseMove({
+          chess,
+          position: fromFen(chess.fen()),
+          history: null,
+          opponent: me,
+          engine,
+        });
+        chess.move({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] });
+      } else chess.move(chess.moves()[(i * 7) % chess.moves().length]!);
+    }
+    expect(chess.isCheckmate()).toBe(true);
+  }, 60_000);
   it('reports consistent White-perspective scores for both sides to move', async () => {
     const up = 'rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
     for (const turn of ['w', 'b']) {
