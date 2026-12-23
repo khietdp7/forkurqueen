@@ -12,13 +12,13 @@ Stockfish 19 lite (single-threaded WASM) in a worker. Scores are stored from Whi
 | Standard | 100,000 | 2 | 4× |
 | Deep | 400,000 | 3 | 3× |
 
-Expert uses a larger budget set in `core/engine/presets`. A move is searched again at the verification budget when it loses at least 0.08 or the best move leads by at least 0.12. Node budgets make results repeatable; a different budget can still give a different answer.
+Presets live in `core/analysis/pipeline.ts`, and the performance setting scales them. Free analysis also has an expert mode with a budget the user sets. A move is searched again at the verification budget when it loses at least 0.08 or the best move leads by at least 0.12. Node budgets make results repeatable; a different budget can still give a different answer.
 
 ## Expected score
 
 `E = 1 / (1 + exp(-cp / 230))`, from 0 (lost) to 1 (won), and mate counts as 0 or 1. **Loss** is the drop in E caused by a move. Working in expected score means a pawn matters in an equal game and hardly at all in a decided one. The 230 is a design choice, not fitted to human results.
 
-## Move classes (`core/analysis/classify.ts`)
+## Move classes (`core/classification/classify.ts`)
 
 | Class | Rule |
 | --- | --- |
@@ -46,17 +46,20 @@ Not detected: overloading, deflection, zwischenzug, and long-term plans.
 
 One row per chance to show a skill, successful or not, with id `game:ply:skill`, so re-analysis replaces rather than adds.
 
-| Skill | Counts when | Success |
+Success means a loss under 0.05 unless noted. *Contested* means E between 0.05 and 0.97.
+
+| Skill | Counts when | Success, if different |
 | --- | --- | --- |
-| Opening | opening moves | loss < 0.05 |
-| Tactics | best move leads by ≥ 0.10, forcing, verified motif | loss below the limit in code |
-| Calculation | best move leads by ≥ 0.08 and is quiet | same |
-| Threats, king safety | something worth ≥ 2 pawns, or the king, is threatened | loss < 0.10 |
-| Material | every contested move | nothing left to be taken |
-| Defence | E between 0.05 and 0.40 | position held |
-| Conversion | E between 0.80 and 0.995 | advantage kept |
-| Endgame | contested endgame moves | loss below the limit |
-| Time | games with clocks and 20+ moves | fewer than 5 rushed moves (under 10 s or 8% of the base time) |
+| Opening | opening phase, scenario games excluded | |
+| Tactics | contested, best move forcing and ahead by ≥ 0.10, motif verified, not a recapture | |
+| Calculation | contested, best move quiet and ahead by ≥ 0.08, not a recapture | |
+| King safety | contested, checkmate is threatened | loss < 0.10 |
+| Threats | contested, something worth ≥ 2 pawns is threatened | loss < 0.10 |
+| Material | every contested move | nothing given away (moved into a capture, left hanging, bad trade) |
+| Defence | E between 0.05 and 0.40 | |
+| Conversion | E between 0.80 and 0.995 | |
+| Endgame | contested, endgame phase | |
+| Time | 20+ own moves with clocks, once per game | fewer than 5 moves made under 10 s or 8% of the base time |
 
 ## Skill estimates (`core/player-model`)
 
@@ -65,7 +68,7 @@ One row per chance to show a skill, successful or not, with id `game:ply:skill`,
 - The band shown is a 90% Wilson interval.
 - Confidence: *insufficient* under 3 games or 6 effective chances, *low* if the band is wider than 0.30, *medium* if wider than 0.17 or under 10 games, otherwise *high*.
 - Views: current form (half-life 14 days), established (90 days), lifetime, competitive only, sparring only.
-- Evidence weight by source runs from 1 for rated outside games down to 0.3 for assisted ones.
+- Evidence weight: rated outside games 1, unrated 0.9, blind sparring 0.85, sparring and diagnostic 0.8, targeted and scenario 0.55, assisted 0.3.
 - Skills are ordered by expected points lost per game, not by success rate. Rates are not comparable between skills.
 
 There is no reference population offline, so nothing is called above or below average.

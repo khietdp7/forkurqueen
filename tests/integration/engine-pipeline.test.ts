@@ -32,6 +32,7 @@ describe('real engine', () => {
           chess,
           position: fromFen(chess.fen()),
           history: null,
+          book: null,
           opponent: me,
           engine,
         });

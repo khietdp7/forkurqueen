@@ -22,8 +22,8 @@ const TABLE: [number, StrengthLimits][] = [
   [1200, { noise: 142, lapse: 0.205, nodes: 8500, bookPlies: 7, maxConcession: 360 }],
   [1500, { noise: 92, lapse: 0.128, nodes: 14000, bookPlies: 10, maxConcession: 230 }],
   [1800, { noise: 64, lapse: 0.083, nodes: 22000, bookPlies: 13, maxConcession: 168 }],
-  [2100, { noise: 42, lapse: 0.05, nodes: 36500, bookPlies: 16, maxConcession: 119 }],
-  [2400, { noise: 19, lapse: 0.018, nodes: 80500, bookPlies: 20, maxConcession: 66 }],
+  [2100, { noise: 34, lapse: 0.04, nodes: 45000, bookPlies: 16, maxConcession: 100 }],
+  [2400, { noise: 14, lapse: 0.012, nodes: 100000, bookPlies: 20, maxConcession: 66 }],
 ];
 
 export const MIN_ELO = 300;
