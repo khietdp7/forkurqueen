@@ -31,6 +31,8 @@ npm run dev
 
 `dist/` is a plain static site with relative paths and hash routes, so it works from any folder, GitHub Pages included. No special headers are needed. Nothing is deployed automatically.
 
+For GitHub Pages, set Settings > Pages > Source to "GitHub Actions" once, then run the "Deploy to GitHub Pages" workflow from the Actions tab. A private repository needs a paid GitHub plan for Pages, and the site itself is public either way.
+
 ## Learn more
 
 - [INTELLIGENCE.md](INTELLIGENCE.md): how moves, skills, strength and recommendations are calculated, and their limits
