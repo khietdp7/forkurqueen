@@ -33,15 +33,25 @@ describe('real engine', () => {
     }
   });
   it('finds mate and says who wins', async () => {
-    const r = await engine.evaluate(fromFen('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1'), { nodes: 10_000, multipv: 1 });
+    const r = await engine.evaluate(fromFen('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1'), {
+      nodes: 10_000,
+      multipv: 1,
+    });
     expect(r.lines[0]).toEqual({ score: { kind: 'mate', moves: 1, winner: 'w' }, moves: ['a1a8'] });
   });
   it('can be cancelled and stays usable', async () => {
     const ac = new AbortController();
-    const p = engine.evaluate(fromFen(new Chess().fen()), { nodes: 50_000_000, multipv: 1, signal: ac.signal });
+    const p = engine.evaluate(fromFen(new Chess().fen()), {
+      nodes: 50_000_000,
+      multipv: 1,
+      signal: ac.signal,
+    });
     setTimeout(() => ac.abort(), 60);
     await expect(p).rejects.toMatchObject({ name: 'AbortError' });
-    const r = await engine.evaluate(fromFen('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1'), { nodes: 5_000, multipv: 1 });
+    const r = await engine.evaluate(fromFen('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1'), {
+      nodes: 5_000,
+      multipv: 1,
+    });
     expect(r.lines[0]!.moves[0]).toBe('a1a8');
   });
 });
@@ -63,7 +73,10 @@ describe('pipeline on a real game', () => {
     expect(extractOpportunities(g, an).some((o) => o.skill === 'king-safety' && !o.success)).toBe(true);
   });
   it('blames a hung queen once, not again on the moves that follow', async () => {
-    const g = gameFrom('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6 Bg5 h6 Bh4 g5 Bg3 Qe7 Nc3 Qe6 Bxe6 Bxe6 Nd5 Bxd5 exd5 Ne7', { playerColor: 'b', white: 'Rival', black: 'Tester' });
+    const g = gameFrom(
+      'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6 Bg5 h6 Bh4 g5 Bg3 Qe7 Nc3 Qe6 Bxe6 Bxe6 Nd5 Bxd5 exd5 Ne7',
+      { playerColor: 'b', white: 'Rival', black: 'Tester' },
+    );
     const an = await analyzeGame(g, engine, book, { preset: 'quick' });
     const q = an.moves.find((m) => m.san === 'Qe6')!;
     expect(q.classification).toBe('blunder');
@@ -77,9 +90,19 @@ describe('pipeline on a real game', () => {
 describe('sparring', () => {
   it('plays a full legal game between two generated opponents', async () => {
     const c = new Chess();
-    const sides = { w: opponent({ elo: 900, seed: 11 }), b: opponent({ elo: 1300, seed: 12, archetype: 'attacker' }) };
+    const sides = {
+      w: opponent({ elo: 900, seed: 11 }),
+      b: opponent({ elo: 1300, seed: 12, archetype: 'attacker' }),
+    };
     while (!gameEnd(c) && c.history().length < 240) {
-      const r = await chooseMove({ chess: c, position: fromFen(c.fen()), history: c.history(), opponent: sides[c.turn()], engine, book });
+      const r = await chooseMove({
+        chess: c,
+        position: fromFen(c.fen()),
+        history: c.history(),
+        opponent: sides[c.turn()],
+        engine,
+        book,
+      });
       c.move({ from: r.uci.slice(0, 2), to: r.uci.slice(2, 4), promotion: r.uci[4] });
     }
     expect(c.history().length).toBeGreaterThan(20);

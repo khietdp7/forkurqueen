@@ -116,7 +116,11 @@ export function detectMotifs(fen: string, uci: string): TacticalEvent[] {
     });
     if (targets.length >= 2) {
       targets.sort((a, b) => PIECE_VALUE[board[b]!.type] - PIECE_VALUE[board[a]!.type]);
-      add('fork', [to, ...targets], `${PIECE_NAME[board[to]!.type]} attacks ${targets.length} vulnerable targets`);
+      add(
+        'fork',
+        [to, ...targets],
+        `${PIECE_NAME[board[to]!.type]} attacks ${targets.length} vulnerable targets`,
+      );
     }
   }
 
@@ -140,9 +144,12 @@ export function detectMotifs(fen: string, uci: string): TacticalEvent[] {
     const old = new Set(attacksFrom(before, s));
     const fresh = attacksFrom(board, s).filter((x) => {
       const t = board[x];
-      return t?.color === enemy && !old.has(x) && (t.type === 'k' || (t.type !== 'p' && see(board, x, mover) > 0));
+      return (
+        t?.color === enemy && !old.has(x) && (t.type === 'k' || (t.type !== 'p' && see(board, x, mover) > 0))
+      );
     });
-    if (fresh.length && before[s]?.type === p.type) add('discovered', [s, ...fresh], `line opened from ${toName(from)}`);
+    if (fresh.length && before[s]?.type === p.type)
+      add('discovered', [s, ...fresh], `line opened from ${toName(from)}`);
   }
 
   // Trapped piece: newly winnable and with nowhere safe to go (enemy to move).
@@ -156,9 +163,16 @@ export function detectMotifs(fen: string, uci: string): TacticalEvent[] {
 
   // Removing the defender: capture leaves another piece winnable that was not before.
   if (move.captured && !move.isEnPassant()) {
-    const guarded = attacksFrom(before, to).filter((s) => before[s]?.color === enemy && before[s]!.type !== 'k');
+    const guarded = attacksFrom(before, to).filter(
+      (s) => before[s]?.color === enemy && before[s]!.type !== 'k',
+    );
     for (const s of guarded) {
-      if (board[s] && see(before, s, mover) === 0 && see(board, s, mover) > 0 && attackersOf(board, s, mover).some((a) => a !== to))
+      if (
+        board[s] &&
+        see(before, s, mover) === 0 &&
+        see(board, s, mover) > 0 &&
+        attackersOf(board, s, mover).some((a) => a !== to)
+      )
         add('removed-defender', [to, s], `the piece on ${toName(to)} was guarding ${toName(s)}`);
     }
   }
@@ -192,7 +206,13 @@ export function threatsAgainst(fen: string, color: Color): Threat[] {
     const c = new Chess(parts.join(' '));
     for (const m of c.moves({ verbose: true })) {
       if (m.san.endsWith('#')) {
-        threats.push({ kind: 'mate', square: m.to, move: m.from + m.to + (m.promotion ?? ''), piece: 'king', gain: 100 });
+        threats.push({
+          kind: 'mate',
+          square: m.to,
+          move: m.from + m.to + (m.promotion ?? ''),
+          piece: 'king',
+          gain: 100,
+        });
         break;
       }
     }

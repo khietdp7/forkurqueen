@@ -11,6 +11,7 @@ export function nodeTransport(): UciTransport {
   const child = spawn(process.execPath, [path], { stdio: 'pipe' });
   child.stderr.on('data', () => {});
   const rl = createInterface({ input: child.stdout });
+  rl.setMaxListeners(0);
   return {
     send: (c) => child.stdin.write(c + '\n'),
     onLine: (cb) => void rl.on('line', cb),

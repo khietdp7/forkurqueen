@@ -25,7 +25,9 @@ describe('confidence', () => {
     expect(lots.confidence).toBe('high');
   });
   it('trusts 40 chances in 20 games more than 40 in 2 games', () => {
-    expect(tactics(many(20, 2, () => ({}))).effectiveN).toBeGreaterThan(tactics(many(2, 20, () => ({}))).effectiveN);
+    expect(tactics(many(20, 2, () => ({}))).effectiveN).toBeGreaterThan(
+      tactics(many(2, 20, () => ({}))).effectiveN,
+    );
   });
   it('ignores duplicate rows', () => {
     const rows = many(6, 3, () => ({}));
@@ -37,15 +39,29 @@ describe('weights and perspectives', () => {
   it('discounts assisted play', () => {
     expect(sourceWeight({ source: 'chesscom', assisted: false, rated: true })).toBe(1);
     expect(sourceWeight({ source: 'sparring', assisted: true, rated: false })).toBe(0.3);
-    expect(isAssisted(gameFrom('e4', { assistance: { hints: 1, takebacks: 0, interventions: 0 } }))).toBe(true);
+    expect(isAssisted(gameFrom('e4', { assistance: { hints: 1, takebacks: 0, interventions: 0 } }))).toBe(
+      true,
+    );
   });
   it('lets old failures fade in current form but not in lifetime', () => {
     const now = Date.now();
-    const rows = many(20, 3, (g) => (g < 10 ? { success: false, cost: 0.2, playedAt: now - 200 * 86_400_000 } : { playedAt: now }));
-    expect(tactics(rows, { perspective: 'form', now }).rate).toBeGreaterThan(tactics(rows, { perspective: 'lifetime', now }).rate + 0.2);
+    const rows = many(20, 3, (g) =>
+      g < 10 ? { success: false, cost: 0.2, playedAt: now - 200 * 86_400_000 } : { playedAt: now },
+    );
+    expect(tactics(rows, { perspective: 'form', now }).rate).toBeGreaterThan(
+      tactics(rows, { perspective: 'lifetime', now }).rate + 0.2,
+    );
   });
   it('separates sources and time classes', () => {
-    const rows = [...many(4, 2, () => ({})), ...many(4, 2, (g, i) => ({ id: `s${g}:${i}:x`, gameId: `s${g}`, source: 'sparring', timeClass: 'blitz' }))];
+    const rows = [
+      ...many(4, 2, () => ({})),
+      ...many(4, 2, (g, i) => ({
+        id: `s${g}:${i}:x`,
+        gameId: `s${g}`,
+        source: 'sparring',
+        timeClass: 'blitz',
+      })),
+    ];
     expect(tactics(rows, { perspective: 'competitive' }).games).toBe(4);
     expect(tactics(rows, { perspective: 'sparring' }).games).toBe(4);
     expect(tactics(rows, { timeClass: 'blitz' }).opportunities).toBe(8);
@@ -54,12 +70,23 @@ describe('weights and perspectives', () => {
     const now = Date.now();
     const up = many(20, 4, (g, i) => ({ success: g >= 10 || i === 0, playedAt: now + g }));
     expect(tactics(up, { now: now + 30 }).trend).toBe('up');
-    expect(tactics(many(20, 4, (g, i) => ({ success: i !== 0, playedAt: now + g })), { now: now + 30 }).trend).toBe('steady');
+    expect(
+      tactics(
+        many(20, 4, (g, i) => ({ success: i !== 0, playedAt: now + g })),
+        { now: now + 30 },
+      ).trend,
+    ).toBe('steady');
   });
   it('ranks weaknesses by cost, and only with enough evidence', () => {
     const rows = [
       ...many(10, 3, (_, i) => ({ success: i > 0, cost: i > 0 ? 0 : 0.3 })),
-      ...many(10, 3, (g, i) => ({ id: `e${g}:${i}`, gameId: `g${g}`, skill: 'endgame', success: i > 0, cost: i > 0 ? 0 : 0.1 })),
+      ...many(10, 3, (g, i) => ({
+        id: `e${g}:${i}`,
+        gameId: `g${g}`,
+        skill: 'endgame',
+        success: i > 0,
+        cost: i > 0 ? 0 : 0.1,
+      })),
       opp({ id: 'z:1', skill: 'defense', success: false, cost: 1 }),
     ];
     expect(rankWeaknesses(assess(rows)).map((s) => s.skill)).toEqual(['tactics', 'endgame']);
@@ -68,12 +95,41 @@ describe('weights and perspectives', () => {
 
 describe('opportunities', () => {
   const an = (moves: Partial<GameAnalysis['moves'][number]>[]): GameAnalysis => ({
-    gameId: 'g1', profileId: 'p1', version: 1, preset: 'quick', engine: 'x', createdAt: 0, scores: [], accuracy: { w: 1, b: 1 },
-    phaseAccuracy: { w: {}, b: {} }, counts: { w: {}, b: {} }, keyPlies: [], turningPoint: null,
+    gameId: 'g1',
+    profileId: 'p1',
+    version: 1,
+    preset: 'quick',
+    engine: 'x',
+    createdAt: 0,
+    scores: [],
+    accuracy: { w: 1, b: 1 },
+    phaseAccuracy: { w: {}, b: {} },
+    counts: { w: {}, b: {} },
+    keyPlies: [],
+    turningPoint: null,
     moves: moves.map((m, i) => ({
-      ply: i + 1, color: i % 2 ? 'b' : 'w', san: '', uci: '', phase: 'opening', classification: 'good', expectedBefore: 0.5, expectedAfter: 0.5,
-      loss: 0, accuracy: 100, scored: true, scoreBefore: { kind: 'cp', cp: 0 }, scoreAfter: { kind: 'cp', cp: 0 }, bestUci: null, bestSan: null,
-      bestLine: [], altLines: [], replyLine: [], replyUci: [], events: [], verified: false, ...m,
+      ply: i + 1,
+      color: i % 2 ? 'b' : 'w',
+      san: '',
+      uci: '',
+      phase: 'opening',
+      classification: 'good',
+      expectedBefore: 0.5,
+      expectedAfter: 0.5,
+      loss: 0,
+      accuracy: 100,
+      scored: true,
+      scoreBefore: { kind: 'cp', cp: 0 },
+      scoreAfter: { kind: 'cp', cp: 0 },
+      bestUci: null,
+      bestSan: null,
+      bestLine: [],
+      altLines: [],
+      replyLine: [],
+      replyUci: [],
+      events: [],
+      verified: false,
+      ...m,
     })) as GameAnalysis['moves'],
   });
   it('has stable ids, so re-analysis cannot inflate the sample', () => {
@@ -96,7 +152,14 @@ describe('opportunities', () => {
 });
 
 describe('sparring rating', () => {
-  const g = (i: number, x = {}) => gameFrom('f3 e5 g4 Qh4#', { id: `g${i}`, playedAt: i, playerColor: 'b', opponent: opponent({ elo: 900 }), ...x });
+  const g = (i: number, x = {}) =>
+    gameFrom('f3 e5 g4 Qh4#', {
+      id: `g${i}`,
+      playedAt: i,
+      playerColor: 'b',
+      opponent: opponent({ elo: 900 }),
+      ...x,
+    });
   it('moves with results and becomes more certain', () => {
     const p = profile({ experience: 'casual' });
     const before = sparringRating(p, []);

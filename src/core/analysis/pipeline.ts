@@ -17,7 +17,15 @@ import type {
 import { hangingPieces, parseBoard, PIECE_VALUE, toIndex, turnOf } from '../chess/board';
 import { fenBefore, lineToSan, phaseOf } from '../chess/game';
 import type { OpeningBook } from '../chess/openings';
-import { ANALYSIS_VERSION, classify, gameAccuracy, isError, isSerious, lossOf, moveAccuracy } from '../classification/classify';
+import {
+  ANALYSIS_VERSION,
+  classify,
+  gameAccuracy,
+  isError,
+  isSerious,
+  lossOf,
+  moveAccuracy,
+} from '../classification/classify';
 import { aborted, type Evaluator } from '../engine/engine';
 import { enginePositionAt } from '../engine/position';
 import { expectedScore } from '../engine/score';
@@ -79,7 +87,11 @@ export async function analyzeGame(
   for (let ply = 0; ply <= n; ply++) {
     await check();
     evals.push(await evalAt(ply));
-    opts.onProgress?.(ply + 1, total, evals.map((e) => e.lines[0]!.score));
+    opts.onProgress?.(
+      ply + 1,
+      total,
+      evals.map((e) => e.lines[0]!.score),
+    );
   }
 
   const { bookPly } = book.identify(game.moves);
@@ -133,7 +145,8 @@ export async function analyzeGame(
       inBook,
       opponentLoss: prev?.loss ?? 0,
       sacrifice: verified ? sacrificeOf(fen, gm.uci, color) : 0,
-      isRecapture: !!prevUci && prevUci.slice(2, 4) === gm.uci.slice(2, 4) && game.moves[ply - 2]!.san.includes('x'),
+      isRecapture:
+        !!prevUci && prevUci.slice(2, 4) === gm.uci.slice(2, 4) && game.moves[ply - 2]!.san.includes('x'),
       verified,
     };
     const classification: MoveClass = classify(input);
@@ -159,7 +172,11 @@ export async function analyzeGame(
       bestUci: bestLine[0] ?? null,
       bestSan: lineToSan(fen, bestLine, 1)[0] ?? null,
       bestLine: lineToSan(fen, bestLine, 10),
-      altLines: s.b.lines.map((l) => ({ score: l.score, uci: l.moves.slice(0, 10), san: lineToSan(fen, l.moves, 10) })),
+      altLines: s.b.lines.map((l) => ({
+        score: l.score,
+        uci: l.moves.slice(0, 10),
+        san: lineToSan(fen, l.moves, 10),
+      })),
       replyLine: lineToSan(gm.fenAfter, reply, 10),
       replyUci: reply.slice(0, 10),
       events: lead ? [lead] : [],
@@ -204,7 +221,8 @@ export function summarise(moves: MoveAnalysis[], focus: Color | null) {
       const v = acc(c, p);
       if (v !== null) phaseAccuracy[c][p] = v;
     }
-    for (const m of moves) if (m.color === c) counts[c][m.classification] = (counts[c][m.classification] ?? 0) + 1;
+    for (const m of moves)
+      if (m.color === c) counts[c][m.classification] = (counts[c][m.classification] ?? 0) + 1;
   }
   return {
     accuracy: { w: acc('w'), b: acc('b') },
@@ -222,7 +240,10 @@ export function summarise(moves: MoveAnalysis[], focus: Color | null) {
 export function keyMoments(moves: MoveAnalysis[], focus: Color | null): number[] {
   return moves
     .filter((m) => (!focus || m.color === focus) && isSerious(m.classification))
-    .map((m) => ({ ply: m.ply, w: m.loss * (m.cause && m.cause.kind !== 'unclear' ? 1 : 0.55) * (m.expectedBefore < 0.12 ? 0.4 : 1) }))
+    .map((m) => ({
+      ply: m.ply,
+      w: m.loss * (m.cause && m.cause.kind !== 'unclear' ? 1 : 0.55) * (m.expectedBefore < 0.12 ? 0.4 : 1),
+    }))
     .sort((a, b) => b.w - a.w)
     .slice(0, 3)
     .map((x) => x.ply);

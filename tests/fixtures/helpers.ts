@@ -4,7 +4,14 @@ import { InfoCollector } from '@/core/engine/uci';
 import type { EnginePosition, EvaluateOptions, Evaluator, UciTransport } from '@/core/engine/engine';
 import { positionKey } from '@/core/engine/engine';
 import { fingerprint } from '@/services/storage/repo';
-import type { Color, EngineEvaluation, Game, OpponentProfile, PlayerProfile, SkillOpportunity } from '@/types';
+import type {
+  Color,
+  EngineEvaluation,
+  Game,
+  OpponentProfile,
+  PlayerProfile,
+  SkillOpportunity,
+} from '@/types';
 
 export const profile = (x: Partial<PlayerProfile> = {}): PlayerProfile => ({
   id: 'p1',
@@ -89,8 +96,19 @@ export function scripted(script: Record<string, string[]>): Evaluator & { calls:
       const col = new InfoCollector(c.turn());
       const key = Object.keys(script).find((k) => fen.startsWith(k));
       const legal = c.moves({ verbose: true });
-      (key ? script[key]! : [`info depth 10 multipv 1 score cp 0 nodes 1 pv ${legal[0] ? legal[0].from + legal[0].to : ''}`]).forEach((l) => col.add(l));
-      return { positionKey: positionKey(pos), fen, lines: col.lines(), depth: 10, nodes: 1, budget: opts, engine: 'fake' };
+      (key
+        ? script[key]!
+        : [`info depth 10 multipv 1 score cp 0 nodes 1 pv ${legal[0] ? legal[0].from + legal[0].to : ''}`]
+      ).forEach((l) => col.add(l));
+      return {
+        positionKey: positionKey(pos),
+        fen,
+        lines: col.lines(),
+        depth: 10,
+        nodes: 1,
+        budget: opts,
+        engine: 'fake',
+      };
     },
   };
 }

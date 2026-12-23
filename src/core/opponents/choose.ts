@@ -50,7 +50,8 @@ function tasteOf(m: Move, a: Archetype, king: number, side: Color): number {
   const t = a.taste;
   const from = toIndex(m.from);
   const to = toIndex(m.to);
-  const dist = (s: number) => Math.max(Math.abs(fileOf(s) - fileOf(king)), Math.abs(rankOf(s) - rankOf(king)));
+  const dist = (s: number) =>
+    Math.max(Math.abs(fileOf(s) - fileOf(king)), Math.abs(rankOf(s) - rankOf(king)));
   const forward = (rankOf(to) - rankOf(from)) * (side === 'w' ? 1 : -1);
   let v = 0;
   if (m.san.includes('+')) v += t.check;
@@ -74,7 +75,8 @@ function surfaceValue(m: Move, fen: string, elo: number, roll: number): number {
   const from = toIndex(m.from);
   const to = toIndex(m.to);
   let v = 0;
-  if (m.captured) v += 60 + 70 * Math.max(-2, Math.min(4, PIECE_VALUE[m.captured] - PIECE_VALUE[m.piece] * 0.5));
+  if (m.captured)
+    v += 60 + 70 * Math.max(-2, Math.min(4, PIECE_VALUE[m.captured] - PIECE_VALUE[m.piece] * 0.5));
   if (m.promotion) v += 500;
   if (m.san.includes('+')) v += 45;
   if (m.san.startsWith('O-O')) v += 70;
@@ -83,7 +85,7 @@ function surfaceValue(m: Move, fen: string, elo: number, roll: number): number {
   const centre = (s: number) => 3.5 - Math.max(Math.abs(fileOf(s) - 3.5), Math.abs(rankOf(s) - 3.5));
   v += (centre(to) - centre(from)) * (m.piece === 'k' ? -12 : 10);
   // Most players notice that a piece can simply be taken; the weakest often do not.
-  const notices = roll < Math.min(0.97, 0.45 + elo / 2200);
+  const notices = roll < Math.min(0.97, 0.3 + elo / 1900);
   if (notices) {
     const loss = -seeCapture(board, from, to);
     if (loss > 0) v -= 90 * loss;
@@ -97,7 +99,12 @@ function surfaceValue(m: Move, fen: string, elo: number, roll: number): number {
   return v;
 }
 
-function bookMove(x: ChooseInput, a: Archetype, plies: number, rng: ReturnType<typeof createRng>): string | null {
+function bookMove(
+  x: ChooseInput,
+  a: Archetype,
+  plies: number,
+  rng: ReturnType<typeof createRng>,
+): string | null {
   if (!x.book || !x.history || x.history.length >= plies + a.bookBonus) return null;
   const node = x.book.node(x.history);
   if (!node || !node.children.size) return null;
@@ -155,7 +162,10 @@ export async function chooseMove(x: ChooseInput): Promise<OpponentChoice> {
   if (!candidates.length) return { uci: uciOf(rng.pick(legal)), via: 'judgement', effort: 0.3 };
   const best = Math.max(...candidates.map((c) => c.cp));
   const close = candidates.filter((c) => best - c.cp < 60).length;
-  const effort = Math.min(1, 0.25 + close * 0.06 + (chess.inCheck() ? 0.1 : 0) + Math.min(0.3, legal.length / 130));
+  const effort = Math.min(
+    1,
+    0.25 + close * 0.06 + (chess.inCheck() ? 0.1 : 0) + Math.min(0.3, legal.length / 130),
+  );
 
   const endgame = phaseOf(fen, 99) === 'endgame';
   const lapse = lim.lapse * (endgame ? arch.endgameLapse : 1) * (x.lapseScale ?? 1);
@@ -166,7 +176,10 @@ export async function chooseMove(x: ChooseInput): Promise<OpponentChoice> {
   if (rng.next() < lapse) {
     const scored = legal.map((m) => ({
       uci: uciOf(m),
-      v: surfaceValue(m, fen, opponent.elo, rng.next()) + tasteOf(m, arch, king, side) + rng.gauss() * 45,
+      v:
+        surfaceValue(m, fen, opponent.elo, rng.next()) +
+        tasteOf(m, arch, king, side) +
+        rng.gauss() * (45 + Math.max(0, 900 - opponent.elo) * 0.35),
     }));
     scored.sort((a, b) => b.v - a.v);
     return { uci: scored[0]!.uci, via: 'lapse', effort: effort * 0.5 };
@@ -190,7 +203,12 @@ export async function chooseMove(x: ChooseInput): Promise<OpponentChoice> {
 }
 
 /** Human-looking delay. Never exceeds a small share of the remaining clock. */
-export function thinkTimeMs(effort: number, remainingMs: number | null, baseMs: number | null, roll: number): number {
+export function thinkTimeMs(
+  effort: number,
+  remainingMs: number | null,
+  baseMs: number | null,
+  roll: number,
+): number {
   const typical = baseMs === null ? 2200 : Math.min(9000, baseMs / 55);
   const t = typical * (0.25 + effort * 1.5) * (0.6 + roll * 0.9);
   const cap = remainingMs === null ? 6000 : remainingMs * 0.06;

@@ -19,8 +19,60 @@ export const DEFAULT_BANDS: Band[] = [
   { id: 'much-stronger', label: 'Much stronger', p: 0.05, min: 120, max: 200 },
 ];
 
-const FIRST = ['Maro', 'Tilda', 'Oskar', 'Yuna', 'Pavo', 'Ines', 'Bram', 'Sefa', 'Lior', 'Noor', 'Edda', 'Rafe', 'Kaia', 'Domi', 'Vesna', 'Ilya', 'Juno', 'Teo', 'Wren', 'Anouk', 'Cass', 'Emre', 'Hale', 'Mika', 'Odile', 'Quill', 'Soren', 'Tamsin', 'Ulla', 'Zeno'];
-const LAST = ['Rookwell', 'Pinner', 'Castellane', 'Gambrel', 'Zugmann', 'Tempo', 'Fianchi', 'Blackfile', 'Outposte', 'Skewers', 'Endicott', 'Prophyl', 'Kingsley-Side', 'Passant', 'Doublet', 'Backrank', 'Luft', 'Trébuchet', 'Undermine', 'Windmill'];
+const FIRST = [
+  'Maro',
+  'Tilda',
+  'Oskar',
+  'Yuna',
+  'Pavo',
+  'Ines',
+  'Bram',
+  'Sefa',
+  'Lior',
+  'Noor',
+  'Edda',
+  'Rafe',
+  'Kaia',
+  'Domi',
+  'Vesna',
+  'Ilya',
+  'Juno',
+  'Teo',
+  'Wren',
+  'Anouk',
+  'Cass',
+  'Emre',
+  'Hale',
+  'Mika',
+  'Odile',
+  'Quill',
+  'Soren',
+  'Tamsin',
+  'Ulla',
+  'Zeno',
+];
+const LAST = [
+  'Rookwell',
+  'Pinner',
+  'Castellane',
+  'Gambrel',
+  'Zugmann',
+  'Tempo',
+  'Fianchi',
+  'Blackfile',
+  'Outposte',
+  'Skewers',
+  'Endicott',
+  'Prophyl',
+  'Kingsley-Side',
+  'Passant',
+  'Doublet',
+  'Backrank',
+  'Luft',
+  'Trébuchet',
+  'Undermine',
+  'Windmill',
+];
 
 export interface MatchRequest {
   rating: number;

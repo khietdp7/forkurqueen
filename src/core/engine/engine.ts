@@ -130,7 +130,8 @@ export class Engine implements Evaluator {
     const job = this.current;
     if (!job) return;
     if (line.startsWith('info ')) {
-      if (job.collector.add(line) && !job.cancelled && job.opts.onProgress) job.opts.onProgress(this.result(job));
+      if (job.collector.add(line) && !job.cancelled && job.opts.onProgress)
+        job.opts.onProgress(this.result(job));
     } else if (line.startsWith('bestmove')) {
       this.current = null;
       if (!job.cancelled) {
@@ -186,7 +187,14 @@ export class Engine implements Evaluator {
     const c = new Chess(pos.fen);
     for (const m of pos.moves) c.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
     const finalFen = c.fen();
-    const base = { positionKey: positionKey(pos), fen: finalFen, depth: 0, nodes: 0, budget: opts, engine: 'rules' };
+    const base = {
+      positionKey: positionKey(pos),
+      fen: finalFen,
+      depth: 0,
+      nodes: 0,
+      budget: opts,
+      engine: 'rules',
+    };
     const strip = { ...base, budget: { multipv: opts.multipv, nodes: opts.nodes } };
     if (c.isCheckmate())
       return {

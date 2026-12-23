@@ -18,7 +18,14 @@ const args = process.argv.slice(process.argv.indexOf('--') + 1).filter((a) => !a
 const book = await loadOpenings();
 const engine = new Engine(nodeTransport);
 const rng = createRng(2024);
-const mk = (elo: number) => ({ name: '', avatarSeed: 0, band: '', elo, archetype: rng.pick(ARCHETYPE_IDS), seed: rng.int(1, 1e9) });
+const mk = (elo: number) => ({
+  name: '',
+  avatarSeed: 0,
+  band: '',
+  elo,
+  archetype: rng.pick(ARCHETYPE_IDS),
+  seed: rng.int(1, 1e9),
+});
 const implied = (s: number) => (s <= 0 ? -800 : s >= 1 ? 800 : Math.round(-400 * Math.log10(1 / s - 1)));
 
 if (args[0] === 'anchor') {
@@ -43,7 +50,17 @@ if (args[0] === 'anchor') {
     const color = i % 2 ? 'b' : 'w';
     while (!gameEnd(c) && c.history().length < 200) {
       let uci: string;
-      if (c.turn() === color) uci = (await chooseMove({ chess: c, position: fromFen(c.fen()), history: c.history(), opponent: me, engine, book })).uci;
+      if (c.turn() === color)
+        uci = (
+          await chooseMove({
+            chess: c,
+            position: fromFen(c.fen()),
+            history: c.history(),
+            opponent: me,
+            engine,
+            book,
+          })
+        ).uci;
       else {
         // bestmove carries the weakened choice, the PV does not: read it off the wire.
         uci = await limitedMove(limited, c.fen());
@@ -68,7 +85,9 @@ if (args[0] === 'anchor') {
     const r = g.end?.result;
     score += !r || r === '1/2-1/2' ? 0.5 : (r === '1-0') === (i % 2 === 0) ? 1 : 0;
   }
-  console.log(`ladder ${b} vs ${a}: ${score}/${n} → gap ${implied(score / n)} (target ${b - a}), avg plies ${Math.round(plies / n)}, via ${JSON.stringify(via)}`);
+  console.log(
+    `ladder ${b} vs ${a}: ${score}/${n} → gap ${implied(score / n)} (target ${b - a}), avg plies ${Math.round(plies / n)}, via ${JSON.stringify(via)}`,
+  );
 }
 engine.dispose();
 process.exit(0);
@@ -76,7 +95,8 @@ process.exit(0);
 async function limitedMove(e: Engine, fen: string): Promise<string> {
   const t = (e as unknown as { transport: { onLine?: unknown } | null }).transport;
   if (!t) await e.init();
-  const tr = (e as unknown as { transport: { send(c: string): void; onLine(cb: (l: string) => void): void } }).transport;
+  const tr = (e as unknown as { transport: { send(c: string): void; onLine(cb: (l: string) => void): void } })
+    .transport;
   return new Promise((res) => {
     let done = false;
     tr.onLine((l) => {

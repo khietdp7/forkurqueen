@@ -16,14 +16,14 @@ export interface StrengthLimits {
 }
 
 const TABLE: [number, StrengthLimits][] = [
-  [300, { noise: 240, lapse: 0.5, nodes: 3_000, bookPlies: 2, maxConcession: 600 }],
-  [600, { noise: 180, lapse: 0.36, nodes: 4_000, bookPlies: 3, maxConcession: 450 }],
-  [900, { noise: 130, lapse: 0.25, nodes: 6_000, bookPlies: 5, maxConcession: 340 }],
-  [1200, { noise: 95, lapse: 0.17, nodes: 8_000, bookPlies: 7, maxConcession: 250 }],
-  [1500, { noise: 66, lapse: 0.105, nodes: 14_000, bookPlies: 10, maxConcession: 180 }],
-  [1800, { noise: 44, lapse: 0.06, nodes: 24_000, bookPlies: 14, maxConcession: 130 }],
-  [2100, { noise: 26, lapse: 0.03, nodes: 45_000, bookPlies: 18, maxConcession: 85 }],
-  [2400, { noise: 10, lapse: 0.008, nodes: 100_000, bookPlies: 22, maxConcession: 45 }],
+  [300, { noise: 700, lapse: 0.8, nodes: 3000, bookPlies: 2, maxConcession: 2000 }],
+  [600, { noise: 400, lapse: 0.52, nodes: 4000, bookPlies: 3, maxConcession: 1100 }],
+  [900, { noise: 228, lapse: 0.32, nodes: 6000, bookPlies: 5, maxConcession: 620 }],
+  [1200, { noise: 142, lapse: 0.21, nodes: 8000, bookPlies: 7, maxConcession: 350 }],
+  [1500, { noise: 92, lapse: 0.128, nodes: 14000, bookPlies: 10, maxConcession: 230 }],
+  [1800, { noise: 56, lapse: 0.07, nodes: 24000, bookPlies: 14, maxConcession: 150 }],
+  [2100, { noise: 27, lapse: 0.028, nodes: 50000, bookPlies: 18, maxConcession: 85 }],
+  [2400, { noise: 8, lapse: 0.005, nodes: 120000, bookPlies: 22, maxConcession: 40 }],
 ];
 
 export const MIN_ELO = 300;

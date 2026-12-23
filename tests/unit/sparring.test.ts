@@ -7,7 +7,8 @@ import { fromFen } from '@/core/engine/position';
 import { opponent, scripted } from '../fixtures/helpers';
 
 describe('matchmaking', () => {
-  const draw = (n: number) => Array.from({ length: n }, (_, i) => generateOpponent({ rating: 1200, seed: i * 7919 + 1 }));
+  const draw = (n: number) =>
+    Array.from({ length: n }, (_, i) => generateOpponent({ rating: 1200, seed: i * 7919 + 1 }));
   it('follows the band distribution', () => {
     const o = draw(4000);
     for (const b of DEFAULT_BANDS) {
@@ -24,8 +25,13 @@ describe('matchmaking', () => {
   });
   it('avoids meeting the same style twice in a row and respects explicit choices', () => {
     for (let s = 0; s < 100; s++)
-      expect(generateOpponent({ rating: 900, seed: s, recent: [{ archetype: 'attacker', name: 'x' }] }).archetype).not.toBe('attacker');
-    expect(generateOpponent({ rating: 900, seed: 1, targetElo: 1700, archetype: 'defender' })).toMatchObject({ elo: 1700, archetype: 'defender' });
+      expect(
+        generateOpponent({ rating: 900, seed: s, recent: [{ archetype: 'attacker', name: 'x' }] }).archetype,
+      ).not.toBe('attacker');
+    expect(generateOpponent({ rating: 900, seed: 1, targetElo: 1700, archetype: 'defender' })).toMatchObject({
+      elo: 1700,
+      archetype: 'defender',
+    });
   });
 });
 
@@ -43,10 +49,19 @@ describe('opponent limits', () => {
 describe('move choice', () => {
   const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3';
   const engine = scripted({
-    [fen.split(' ')[0]!]: ['g8f6', 'f8c5', 'd7d6', 'h7h6', 'a7a6', 'f7f6', 'd8h4'].map((m, i) => `info depth 8 multipv ${i + 1} score cp ${-i * 25} nodes 1 pv ${m}`),
+    [fen.split(' ')[0]!]: ['g8f6', 'f8c5', 'd7d6', 'h7h6', 'a7a6', 'f7f6', 'd8h4'].map(
+      (m, i) => `info depth 8 multipv ${i + 1} score cp ${-i * 25} nodes 1 pv ${m}`,
+    ),
   });
   const pick = (seed: number, x = {}) =>
-    chooseMove({ chess: new Chess(fen), position: fromFen(fen), history: null, opponent: opponent({ seed, ...x }), engine, book: null });
+    chooseMove({
+      chess: new Chess(fen),
+      position: fromFen(fen),
+      history: null,
+      opponent: opponent({ seed, ...x }),
+      engine,
+      book: null,
+    });
 
   it('always returns a legal move and repeats itself for the same seed', async () => {
     for (let s = 1; s < 60; s++) {
@@ -56,7 +71,15 @@ describe('move choice', () => {
     }
   });
   it('varies between seeds and plays better when stronger', async () => {
-    const cost: Record<string, number> = { g8f6: 0, f8c5: 25, d7d6: 50, h7h6: 75, a7a6: 100, f7f6: 125, d8h4: 150 };
+    const cost: Record<string, number> = {
+      g8f6: 0,
+      f8c5: 25,
+      d7d6: 50,
+      h7h6: 75,
+      a7a6: 100,
+      f7f6: 125,
+      d8h4: 150,
+    };
     const avg = async (elo: number) => {
       let t = 0;
       for (let s = 1; s <= 150; s++) t += cost[(await pick(s * 31, { elo })).uci] ?? 200;
@@ -69,11 +92,27 @@ describe('move choice', () => {
   });
   it('lets personality show between equal moves', async () => {
     const f = '6k1/5ppp/8/8/3Q4/3q4/5PPP/6K1 w - - 0 1';
-    const e = scripted({ [f.split(' ')[0]!]: ['d4d3', 'd4a4', 'd4d8', 'h2h3'].map((m, i) => `info depth 8 multipv ${i + 1} score cp 0 nodes 1 pv ${m}`) });
+    const e = scripted({
+      [f.split(' ')[0]!]: ['d4d3', 'd4a4', 'd4d8', 'h2h3'].map(
+        (m, i) => `info depth 8 multipv ${i + 1} score cp 0 nodes 1 pv ${m}`,
+      ),
+    });
     const trades = async (archetype: 'finisher' | 'gambiteer') => {
       let n = 0;
       for (let s = 1; s <= 200; s++)
-        if ((await chooseMove({ chess: new Chess(f), position: fromFen(f), history: null, opponent: opponent({ seed: s * 13, elo: 1500, archetype }), engine: e, book: null })).uci === 'd4d3') n++;
+        if (
+          (
+            await chooseMove({
+              chess: new Chess(f),
+              position: fromFen(f),
+              history: null,
+              opponent: opponent({ seed: s * 13, elo: 1500, archetype }),
+              engine: e,
+              book: null,
+            })
+          ).uci === 'd4d3'
+        )
+          n++;
       return n;
     };
     expect(await trades('finisher')).toBeGreaterThan((await trades('gambiteer')) + 20);

@@ -26,7 +26,15 @@ const [seed, games, out] = process.argv.slice(-3) as [string, string, string];
 const engine = new Engine(nodeTransport, undefined, 64);
 const book = await loadOpenings();
 const rng = createRng(Number(seed));
-interface Row { id: string; fen: string; solution: string[]; accepted: string[]; themes: string[]; skill: SkillId; rating: number }
+interface Row {
+  id: string;
+  fen: string;
+  solution: string[];
+  accepted: string[];
+  themes: string[];
+  skill: SkillId;
+  rating: number;
+}
 const rows: Row[] = [];
 const seen = new Set<string>();
 
@@ -64,12 +72,21 @@ async function consider(fen: string, prevTo: string) {
       gap0 = nextGap;
       line = best.moves;
       accepted = [];
-    } else if (!clear && !(mate !== null && r.lines.filter((l) => mateFor(l.score, me) !== null).length === 1)) break;
+    } else if (
+      !clear &&
+      !(mate !== null && r.lines.filter((l) => mateFor(l.score, me) !== null).length === 1)
+    )
+      break;
     solution.push(best.moves[0]!);
     playUci(cur, best.moves[0]!);
     if (cur.isGameOver()) break;
     const reply = (await deep(cur.fen())).lines[0]!.moves[0]!;
-    const forced = cur.inCheck() || /x/.test(new Chess(cur.fen()).move({ from: reply.slice(0, 2), to: reply.slice(2, 4), promotion: reply[4] }).san);
+    const forced =
+      cur.inCheck() ||
+      /x/.test(
+        new Chess(cur.fen()).move({ from: reply.slice(0, 2), to: reply.slice(2, 4), promotion: reply[4] })
+          .san,
+      );
     if (!forced && mate === null) break;
     solution.push(reply);
     playUci(cur, reply);
@@ -103,7 +120,8 @@ async function consider(fen: string, prevTo: string) {
   else if (phase === 'opening') skill = 'opening';
   else if (quiet) skill = 'calculation';
   else return;
-  if (skill === 'tactics' && lead && lead.motif !== 'mate' && lead.motif !== 'back-rank') themes.push(MOTIF_INFO[lead.motif].name);
+  if (skill === 'tactics' && lead && lead.motif !== 'mate' && lead.motif !== 'back-rank')
+    themes.push(MOTIF_INFO[lead.motif].name);
   if (quiet) themes.push('quiet move');
   if (first.promotion || solution.some((s) => s.length === 5)) themes.push('promotion');
   themes.push(phase);
@@ -114,13 +132,25 @@ async function consider(fen: string, prevTo: string) {
     accepted,
     themes,
     skill,
-    rating: estimateDifficulty({ plies: mateIn ? Math.max(mateIn, (solution.length + 1) / 2) : (solution.length + 1) / 2, quiet, defensive: ['defense', 'threats', 'king-safety'].includes(skill), gap: gap0 }) ,
+    rating: estimateDifficulty({
+      plies: mateIn ? Math.max(mateIn, (solution.length + 1) / 2) : (solution.length + 1) / 2,
+      quiet,
+      defensive: ['defense', 'threats', 'king-safety'].includes(skill),
+      gap: gap0,
+    }),
   });
 }
 
 const start = Date.now();
 for (let g = 0; g < Number(games); g++) {
-  const mk = () => ({ name: '', avatarSeed: 0, band: '', elo: rng.int(700, 1900), archetype: rng.pick(ARCHETYPE_IDS), seed: rng.int(1, 1e9) });
+  const mk = () => ({
+    name: '',
+    avatarSeed: 0,
+    band: '',
+    elo: rng.int(700, 1900),
+    archetype: rng.pick(ARCHETYPE_IDS),
+    seed: rng.int(1, 1e9),
+  });
   const { chess } = await playGame(mk(), mk(), engine, book, 160);
   const h = chess.history({ verbose: true });
   let taken = 0;
@@ -133,7 +163,10 @@ for (let g = 0; g < Number(games); g++) {
     }
   }
   writeFileSync(out, JSON.stringify(rows));
-  if (g % 5 === 0) console.log(`game ${g + 1}/${games}, ${rows.length} puzzles, ${Math.round((Date.now() - start) / 1000)}s`);
+  if (g % 5 === 0)
+    console.log(
+      `game ${g + 1}/${games}, ${rows.length} puzzles, ${Math.round((Date.now() - start) / 1000)}s`,
+    );
 }
 engine.dispose();
 process.exit(0);

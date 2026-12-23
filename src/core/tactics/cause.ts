@@ -53,7 +53,18 @@ const upgrade = (e: TacticalEvent | undefined, ok: boolean): TacticalEvent | und
 export function leadMotif(fen: string, line: string[]): TacticalEvent | undefined {
   if (!line[0]) return undefined;
   const events = detectMotifs(fen, line[0]);
-  const order = ['mate', 'back-rank', 'fork', 'skewer', 'removed-defender', 'discovered', 'trapped', 'pin', 'promotion', 'hanging'];
+  const order = [
+    'mate',
+    'back-rank',
+    'fork',
+    'skewer',
+    'removed-defender',
+    'discovered',
+    'trapped',
+    'pin',
+    'promotion',
+    'hanging',
+  ];
   events.sort((a, b) => order.indexOf(a.motif) - order.indexOf(b.motif));
   const hanging = events.find((e) => e.motif === 'hanging');
   const gain = lineMaterial(fen, line);
@@ -105,13 +116,20 @@ export function findCause(x: CauseInput): MoveCause {
     const lost = -playedNet;
     if (victim && victim.color === mover) {
       const base = { squares: [toName(to), r.slice(0, 2)], piece: victim.type, material: lost, line: reply };
-      if (toName(to) === m.to) return { kind: m.captured ? 'bad-trade' : 'moved-into-capture', motif: 'hanging', ...base };
+      if (toName(to) === m.to)
+        return { kind: m.captured ? 'bad-trade' : 'moved-into-capture', motif: 'hanging', ...base };
       const already = hangingPieces(board, mover).some((h) => h.square === to);
       return { kind: already ? 'ignored-threat' : 'left-hanging', motif: 'hanging', ...base };
     }
     const lead = leadMotif(after, x.replyLine);
     if (lead)
-      return { kind: 'allowed-tactic', motif: lead.motif, squares: lead.squares, material: lost, line: reply };
+      return {
+        kind: 'allowed-tactic',
+        motif: lead.motif,
+        squares: lead.squares,
+        material: lost,
+        line: reply,
+      };
   }
   if (bestNet >= 1 && swing >= 1) {
     const lead = leadMotif(x.fen, x.bestLine);

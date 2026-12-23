@@ -8,13 +8,43 @@ import { opp, profile } from '../fixtures/helpers';
 const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;
 const ex = (id: string, skill: SkillId, rating = 1000, x: Partial<Exercise> = {}): Exercise => ({
-  id, profileId: '', kind: 'best-move', origin: 'puzzle', fen: '', solution: ['e2e4'], accepted: [], themes: [], skill, rating, createdAt: 0, ...x,
+  id,
+  profileId: '',
+  kind: 'best-move',
+  origin: 'puzzle',
+  fen: '',
+  solution: ['e2e4'],
+  accepted: [],
+  themes: [],
+  skill,
+  rating,
+  createdAt: 0,
+  ...x,
 });
 const att = (x: Partial<Attempt>): Attempt => ({
-  id: 'a', profileId: 'p1', exerciseId: 'e', skill: 'tactics', themes: [], rating: 1000, correct: true, hints: 0, ms: 1, at: NOW, labelled: false, ...x,
+  id: 'a',
+  profileId: 'p1',
+  exerciseId: 'e',
+  skill: 'tactics',
+  themes: [],
+  rating: 1000,
+  correct: true,
+  hints: 0,
+  ms: 1,
+  at: NOW,
+  labelled: false,
+  ...x,
 });
 const weakTactics = Array.from({ length: 45 }, (_, i) =>
-  opp({ id: `g${i % 15}:${i}`, gameId: `g${i % 15}`, skill: 'tactics', success: i % 3 === 0, cost: i % 3 ? 0.3 : 0, playedAt: NOW }));
+  opp({
+    id: `g${i % 15}:${i}`,
+    gameId: `g${i % 15}`,
+    skill: 'tactics',
+    success: i % 3 === 0,
+    cost: i % 3 ? 0.3 : 0,
+    playedAt: NOW,
+  }),
+);
 
 describe('spaced repetition', () => {
   it('spaces out after unaided success', () => {
@@ -42,9 +72,18 @@ describe('spaced repetition', () => {
 
 describe('session planning', () => {
   const base = {
-    profile: profile(), minutes: 10, pace: 'balanced' as const, difficulty: 'auto' as const, focus: 'auto' as const,
-    established: assess(weakTactics, { now: NOW }), form: assess(weakTactics, { now: NOW, perspective: 'form' }),
-    reviews: [], attempts: [], rating: 1000, now: NOW, seed: 3,
+    profile: profile(),
+    minutes: 10,
+    pace: 'balanced' as const,
+    difficulty: 'auto' as const,
+    focus: 'auto' as const,
+    established: assess(weakTactics, { now: NOW }),
+    form: assess(weakTactics, { now: NOW, perspective: 'form' }),
+    reviews: [],
+    attempts: [],
+    rating: 1000,
+    now: NOW,
+    seed: 3,
     exercises: [
       ...Array.from({ length: 60 }, (_, i) => ex(`t${i}`, 'tactics', 700 + i * 12)),
       ...Array.from({ length: 60 }, (_, i) => ex(`d${i}`, 'endgame', 700 + i * 12)),
@@ -72,7 +111,10 @@ describe('session planning', () => {
     const s = buildSession({
       ...base,
       exercises: [...base.exercises, mine],
-      reviews: [{ ...newReview('p1', 't1'), dueAt: NOW - 1, lapses: 1 }, { ...newReview('p1', 't2'), dueAt: NOW + DAY }],
+      reviews: [
+        { ...newReview('p1', 't1'), dueAt: NOW - 1, lapses: 1 },
+        { ...newReview('p1', 't2'), dueAt: NOW + DAY },
+      ],
     });
     const ids = s.items.map((i) => i.exerciseId);
     expect(ids).toContain('t1');
@@ -80,11 +122,21 @@ describe('session planning', () => {
     expect(ids).not.toContain('t2');
   });
   it('honours an explicit focus and keeps pace separate from difficulty', () => {
-    expect(buildSession({ ...base, focus: 'endgame' }).items.every((i) => i.exercise.skill === 'endgame')).toBe(true);
-    expect(targetRating(1000, [], 'beginner', 'intensive')).toBe(targetRating(1000, [], 'beginner', 'relaxed'));
+    expect(
+      buildSession({ ...base, focus: 'endgame' }).items.every((i) => i.exercise.skill === 'endgame'),
+    ).toBe(true);
+    expect(targetRating(1000, [], 'beginner', 'intensive')).toBe(
+      targetRating(1000, [], 'beginner', 'relaxed'),
+    );
   });
   it('raises and lowers the target with results', () => {
-    const run = (correct: boolean) => targetRating(1000, Array.from({ length: 20 }, () => att({ correct })), 'auto', 'balanced');
+    const run = (correct: boolean) =>
+      targetRating(
+        1000,
+        Array.from({ length: 20 }, () => att({ correct })),
+        'auto',
+        'balanced',
+      );
     expect(run(true)).toBeGreaterThan(targetRating(1000, [], 'auto', 'balanced'));
     expect(run(false)).toBeLessThan(targetRating(1000, [], 'auto', 'balanced'));
   });

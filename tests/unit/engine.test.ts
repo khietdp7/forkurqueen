@@ -15,12 +15,25 @@ const gos = (t: FakeTransport) => t.sent.filter((s) => s.startsWith('go'));
 describe('UCI parsing', () => {
   it('normalises scores to White', () => {
     const l = 'info depth 9 seldepth 12 multipv 2 score cp 35 nodes 100 pv e7e5 g1f3';
-    expect(parseInfo(l, 'b')).toMatchObject({ multipv: 2, depth: 9, score: { kind: 'cp', cp: -35 }, pv: ['e7e5', 'g1f3'] });
+    expect(parseInfo(l, 'b')).toMatchObject({
+      multipv: 2,
+      depth: 9,
+      score: { kind: 'cp', cp: -35 },
+      pv: ['e7e5', 'g1f3'],
+    });
     expect(parseInfo(l, 'w')?.score).toEqual({ kind: 'cp', cp: 35 });
   });
   it('reads mate scores with the right winner', () => {
-    expect(parseInfo('info depth 5 score mate -2 nodes 1 pv e7e5', 'b')?.score).toEqual({ kind: 'mate', moves: 2, winner: 'w' });
-    expect(parseInfo('info depth 5 score mate 3 nodes 1 pv e7e5', 'b')?.score).toEqual({ kind: 'mate', moves: 3, winner: 'b' });
+    expect(parseInfo('info depth 5 score mate -2 nodes 1 pv e7e5', 'b')?.score).toEqual({
+      kind: 'mate',
+      moves: 2,
+      winner: 'w',
+    });
+    expect(parseInfo('info depth 5 score mate 3 nodes 1 pv e7e5', 'b')?.score).toEqual({
+      kind: 'mate',
+      moves: 3,
+      winner: 'b',
+    });
   });
   it('ignores chatter', () => expect(parseInfo('info string hello', 'w')).toBeNull());
 });
@@ -31,9 +44,16 @@ describe('engine queue', () => {
     const p = e.evaluate(fromFen(BLACK), { nodes: 10, multipv: 2 });
     await tick();
     expect(t.sent.slice(0, 3)).toEqual(['uci', 'ucinewgame', 'isready']);
-    t.emit('info depth 3 multipv 1 score cp 10 nodes 5 pv e7e5', 'info depth 3 multipv 2 score cp -20 nodes 5 pv c7c5', 'bestmove e7e5');
+    t.emit(
+      'info depth 3 multipv 1 score cp 10 nodes 5 pv e7e5',
+      'info depth 3 multipv 2 score cp -20 nodes 5 pv c7c5',
+      'bestmove e7e5',
+    );
     const r = await p;
-    expect(r.lines.map((l) => l.score)).toEqual([{ kind: 'cp', cp: -10 }, { kind: 'cp', cp: 20 }]);
+    expect(r.lines.map((l) => l.score)).toEqual([
+      { kind: 'cp', cp: -10 },
+      { kind: 'cp', cp: 20 },
+    ]);
     expect(r.engine).toBe('Fakefish');
   });
   it('never lets a cancelled search leak into the next one', async () => {
@@ -89,13 +109,19 @@ describe('engine queue', () => {
   });
   it('answers finished positions without the engine', async () => {
     const { t, e } = setup();
-    const mate = await e.evaluate(fromFen('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3'), { nodes: 1, multipv: 1 });
+    const mate = await e.evaluate(fromFen('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3'), {
+      nodes: 1,
+      multipv: 1,
+    });
     expect(mate.lines[0]!.score).toEqual({ kind: 'mate', moves: 0, winner: 'b' });
     expect(t.sent).toEqual([]);
   });
   it('only reuses cached results from the same budget', async () => {
     const store = new Map<string, never>();
-    const cache: EvalCache = { get: async (k) => store.get(k), put: async (k, v) => void store.set(k, v as never) };
+    const cache: EvalCache = {
+      get: async (k) => store.get(k),
+      put: async (k, v) => void store.set(k, v as never),
+    };
     const { t, e } = setup(cache);
     const run = (nodes: number) => e.evaluate(fromFen(START_FEN), { nodes, multipv: 1 });
     const a = run(10);

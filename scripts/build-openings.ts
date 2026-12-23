@@ -7,7 +7,9 @@ import { epd } from '../src/core/chess/epd';
 const dir = process.argv.at(-1)!;
 const rows: string[][] = [];
 for (const f of ['a', 'b', 'c', 'd', 'e']) {
-  for (const line of readFileSync(join(dir, `${f}.tsv`), 'utf8').split('\n').slice(1)) {
+  for (const line of readFileSync(join(dir, `${f}.tsv`), 'utf8')
+    .split('\n')
+    .slice(1)) {
     const [eco, name, pgn] = line.split('\t');
     if (!eco || !name || !pgn) continue;
     const c = new Chess();

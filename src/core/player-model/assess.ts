@@ -4,13 +4,22 @@ import { SKILL_IDS, sourceWeight } from './evidence';
 
 export type Perspective = 'form' | 'established' | 'lifetime' | 'competitive' | 'sparring';
 
-export const PERSPECTIVES: Record<Perspective, { name: string; halfLifeDays: number | null; note: string }> = {
-  form: { name: 'Current form', halfLifeDays: 14, note: 'Weighs the last two weeks most heavily.' },
-  established: { name: 'Established', halfLifeDays: 90, note: 'Evidence loses half its weight every 90 days.' },
-  lifetime: { name: 'Lifetime', halfLifeDays: null, note: 'Every game counts the same, however old.' },
-  competitive: { name: 'Competitive only', halfLifeDays: 90, note: 'Imported games only.' },
-  sparring: { name: 'Sparring only', halfLifeDays: 90, note: 'Unassisted games against generated opponents.' },
-};
+export const PERSPECTIVES: Record<Perspective, { name: string; halfLifeDays: number | null; note: string }> =
+  {
+    form: { name: 'Current form', halfLifeDays: 14, note: 'Weighs the last two weeks most heavily.' },
+    established: {
+      name: 'Established',
+      halfLifeDays: 90,
+      note: 'Evidence loses half its weight every 90 days.',
+    },
+    lifetime: { name: 'Lifetime', halfLifeDays: null, note: 'Every game counts the same, however old.' },
+    competitive: { name: 'Competitive only', halfLifeDays: 90, note: 'Imported games only.' },
+    sparring: {
+      name: 'Sparring only',
+      halfLifeDays: 90,
+      note: 'Unassisted games against generated opponents.',
+    },
+  };
 
 export type Confidence = 'insufficient' | 'low' | 'medium' | 'high';
 
@@ -97,13 +106,23 @@ export function assess(all: SkillOpportunity[], opts: AssessOptions = {}): Skill
     const [low, high] = wilson(rate, n + PRIOR.strength);
     const width = high - low;
     const confidence: Confidence =
-      games < 3 || n < 6 ? 'insufficient' : width > 0.3 ? 'low' : width > 0.17 || games < 10 ? 'medium' : 'high';
+      games < 3 || n < 6
+        ? 'insufficient'
+        : width > 0.3
+          ? 'low'
+          : width > 0.17 || games < 10
+            ? 'medium'
+            : 'high';
     const gameWeight = new Map<string, number>();
     rows.forEach((r) => gameWeight.set(r.gameId, r.w));
     const gw = [...gameWeight.values()].reduce((a, b) => a + b, 0);
     const sources: SkillAssessment['sources'] = {};
     rows.forEach((r) => {
-      const k = r.assisted ? 'assisted' : r.source === 'chesscom' || r.source === 'pgn' ? 'competitive' : 'sparring';
+      const k = r.assisted
+        ? 'assisted'
+        : r.source === 'chesscom' || r.source === 'pgn'
+          ? 'competitive'
+          : 'sparring';
       sources[k] = (sources[k] ?? 0) + 1;
     });
     return {

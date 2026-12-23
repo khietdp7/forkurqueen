@@ -8,14 +8,47 @@ import { addGames, deleteGame, deleteProfile, saveAnalysis } from '@/services/st
 import { gameFrom, profile } from '../fixtures/helpers';
 
 const analysis = (loss: number): GameAnalysis => ({
-  gameId: 'g1', profileId: 'p1', version: 1, preset: 'quick', engine: 'x', createdAt: 0, scores: [], accuracy: { w: 1, b: 1 },
-  phaseAccuracy: { w: {}, b: {} }, counts: { w: {}, b: {} }, keyPlies: [], turningPoint: null,
-  moves: [{
-    ply: 1, color: 'w', san: 'e4', uci: 'e2e4', phase: 'middlegame', classification: 'blunder', expectedBefore: 0.6, expectedAfter: 0.6 - loss, loss,
-    accuracy: 1, scored: true, scoreBefore: { kind: 'cp', cp: 100 }, scoreAfter: { kind: 'cp', cp: -100 }, bestUci: 'd2d4', bestSan: 'd4', bestLine: ['d4'],
-    altLines: [{ san: ['d4'], uci: ['d2d4'], score: { kind: 'cp', cp: 100 } }, { san: ['c4'], uci: ['c2c4'], score: { kind: 'cp', cp: 0 } }],
-    replyLine: [], replyUci: [], events: [], verified: true, cause: { kind: 'unclear', squares: [], line: [] },
-  }],
+  gameId: 'g1',
+  profileId: 'p1',
+  version: 1,
+  preset: 'quick',
+  engine: 'x',
+  createdAt: 0,
+  scores: [],
+  accuracy: { w: 1, b: 1 },
+  phaseAccuracy: { w: {}, b: {} },
+  counts: { w: {}, b: {} },
+  keyPlies: [],
+  turningPoint: null,
+  moves: [
+    {
+      ply: 1,
+      color: 'w',
+      san: 'e4',
+      uci: 'e2e4',
+      phase: 'middlegame',
+      classification: 'blunder',
+      expectedBefore: 0.6,
+      expectedAfter: 0.6 - loss,
+      loss,
+      accuracy: 1,
+      scored: true,
+      scoreBefore: { kind: 'cp', cp: 100 },
+      scoreAfter: { kind: 'cp', cp: -100 },
+      bestUci: 'd2d4',
+      bestSan: 'd4',
+      bestLine: ['d4'],
+      altLines: [
+        { san: ['d4'], uci: ['d2d4'], score: { kind: 'cp', cp: 100 } },
+        { san: ['c4'], uci: ['c2c4'], score: { kind: 'cp', cp: 0 } },
+      ],
+      replyLine: [],
+      replyUci: [],
+      events: [],
+      verified: true,
+      cause: { kind: 'unclear', squares: [], line: [] },
+    },
+  ],
 });
 
 beforeEach(async () => {
@@ -88,17 +121,41 @@ it('caches evaluations by key', async () => {
 describe('Chess.com client', () => {
   const month = {
     games: [
-      { url: 'https://www.chess.com/game/live/1', pgn: '[White "Me"]\n[Black "You"]\n[Result "1-0"]\n[TimeControl "600"]\n\n1. e4 {[%clk 0:09:59]} e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0', rules: 'chess', rated: true, time_class: 'rapid', end_time: 1700000000, white: { username: 'Me', rating: 900 }, black: { username: 'You', rating: 910 } },
-      { url: 'https://www.chess.com/game/live/2', pgn: 'x', rules: 'bughouse', white: { username: 'Me' }, black: { username: 'You' } },
+      {
+        url: 'https://www.chess.com/game/live/1',
+        pgn: '[White "Me"]\n[Black "You"]\n[Result "1-0"]\n[TimeControl "600"]\n\n1. e4 {[%clk 0:09:59]} e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0',
+        rules: 'chess',
+        rated: true,
+        time_class: 'rapid',
+        end_time: 1700000000,
+        white: { username: 'Me', rating: 900 },
+        black: { username: 'You', rating: 910 },
+      },
+      {
+        url: 'https://www.chess.com/game/live/2',
+        pgn: 'x',
+        rules: 'bughouse',
+        white: { username: 'Me' },
+        black: { username: 'You' },
+      },
     ],
   };
-  const reply = (body: unknown, status = 200, headers = {}) => new Response(status === 304 ? null : JSON.stringify(body), { status, headers });
+  const reply = (body: unknown, status = 200, headers = {}) =>
+    new Response(status === 304 ? null : JSON.stringify(body), { status, headers });
 
   it('maps completed games and skips variants', async () => {
     const c = createClient(async () => reply(month));
     const r = await c.month('me', '2023/11', profile());
     expect(r.skipped).toBe(1);
-    expect(r.games[0]).toMatchObject({ playerColor: 'w', whiteElo: 900, rated: true, source: 'chesscom', timeClass: 'rapid', playedAt: 1_700_000_000_000, url: 'https://www.chess.com/game/live/1' });
+    expect(r.games[0]).toMatchObject({
+      playerColor: 'w',
+      whiteElo: 900,
+      rated: true,
+      source: 'chesscom',
+      timeClass: 'rapid',
+      playedAt: 1_700_000_000_000,
+      url: 'https://www.chess.com/game/live/1',
+    });
   });
   it('runs requests one at a time', async () => {
     let live = 0;
@@ -130,8 +187,14 @@ describe('Chess.com client', () => {
     expect(seen).toEqual([undefined, '"v1"']);
   });
   it('explains failures plainly', async () => {
-    await expect(createClient(async () => reply({}, 404)).player('zz')).rejects.toMatchObject({ kind: 'not-found' });
-    await expect(createClient(async () => Promise.reject(new TypeError('x')), 1).player('zz')).rejects.toMatchObject({ kind: 'offline' });
-    await expect(createClient(async () => reply({ nope: 1 })).player('zz')).rejects.toMatchObject({ kind: 'format' });
+    await expect(createClient(async () => reply({}, 404)).player('zz')).rejects.toMatchObject({
+      kind: 'not-found',
+    });
+    await expect(
+      createClient(async () => Promise.reject(new TypeError('x')), 1).player('zz'),
+    ).rejects.toMatchObject({ kind: 'offline' });
+    await expect(createClient(async () => reply({ nope: 1 })).player('zz')).rejects.toMatchObject({
+      kind: 'format',
+    });
   });
 });

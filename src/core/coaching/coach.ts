@@ -19,7 +19,11 @@ import { formatScore } from '../engine/score';
 import { SKILLS, skillOfMistake } from '../player-model/evidence';
 
 export const CLASS_INFO: Record<MoveClass, { label: string; symbol: string; meaning: string }> = {
-  brilliant: { label: 'Brilliant', symbol: '!!', meaning: 'A sound piece sacrifice that was clearly the strongest move, confirmed by a deeper search.' },
+  brilliant: {
+    label: 'Brilliant',
+    symbol: '!!',
+    meaning: 'A sound piece sacrifice that was clearly the strongest move, confirmed by a deeper search.',
+  },
   great: { label: 'Great', symbol: '!', meaning: 'The only move that kept this result in reach.' },
   best: { label: 'Best', symbol: '★', meaning: 'The engine’s first choice, or indistinguishable from it.' },
   excellent: { label: 'Excellent', symbol: '✓', meaning: 'Practically as good as the best move.' },
@@ -33,17 +37,61 @@ export const CLASS_INFO: Record<MoveClass, { label: string; symbol: string; mean
 };
 
 export const MOTIF_INFO: Record<Motif, { name: string; does: string; spot: string }> = {
-  hanging: { name: 'loose piece', does: 'wins a piece that was not protected well enough', spot: 'Before each move, count attackers and defenders on every piece that is under attack.' },
-  fork: { name: 'fork', does: 'attacks two things at once, and only one can be saved', spot: 'Look for enemy pieces a knight’s jump apart, or on the same line as the king.' },
-  pin: { name: 'pin', does: 'freezes a piece because something more valuable stands behind it', spot: 'When two pieces share a line, check whether a bishop, rook or queen can join that line.' },
-  skewer: { name: 'skewer', does: 'forces the valuable piece in front to move and takes the one behind', spot: 'A king or queen with something behind it on the same line is a target.' },
-  discovered: { name: 'discovered attack', does: 'moves one piece to unleash another behind it', spot: 'Notice your own pieces standing in front of your bishops, rooks and queen.' },
-  trapped: { name: 'trapped piece', does: 'attacks a piece that has no safe square left', spot: 'Ask of every advanced piece: if it is attacked, where does it go?' },
-  'removed-defender': { name: 'removed defender', does: 'takes the piece that was holding something else together', spot: 'When something is protected exactly once, look at the protector.' },
-  'back-rank': { name: 'back-rank mate', does: 'mates a king boxed in by its own pawns', spot: 'If your king has no way off the back rank, make one before the heavy pieces arrive.' },
-  mate: { name: 'mating attack', does: 'leads to forced checkmate', spot: 'When the king is short of squares, look at every check first.' },
-  'bad-trade': { name: 'bad trade', does: 'gives up more than it gets', spot: 'Play out the whole exchange in your head and add it up before starting it.' },
-  promotion: { name: 'promotion', does: 'turns a pawn into a new queen', spot: 'With a pawn near the end, count whether anything can stop it.' },
+  hanging: {
+    name: 'loose piece',
+    does: 'wins a piece that was not protected well enough',
+    spot: 'Before each move, count attackers and defenders on every piece that is under attack.',
+  },
+  fork: {
+    name: 'fork',
+    does: 'attacks two things at once, and only one can be saved',
+    spot: 'Look for enemy pieces a knight’s jump apart, or on the same line as the king.',
+  },
+  pin: {
+    name: 'pin',
+    does: 'freezes a piece because something more valuable stands behind it',
+    spot: 'When two pieces share a line, check whether a bishop, rook or queen can join that line.',
+  },
+  skewer: {
+    name: 'skewer',
+    does: 'forces the valuable piece in front to move and takes the one behind',
+    spot: 'A king or queen with something behind it on the same line is a target.',
+  },
+  discovered: {
+    name: 'discovered attack',
+    does: 'moves one piece to unleash another behind it',
+    spot: 'Notice your own pieces standing in front of your bishops, rooks and queen.',
+  },
+  trapped: {
+    name: 'trapped piece',
+    does: 'attacks a piece that has no safe square left',
+    spot: 'Ask of every advanced piece: if it is attacked, where does it go?',
+  },
+  'removed-defender': {
+    name: 'removed defender',
+    does: 'takes the piece that was holding something else together',
+    spot: 'When something is protected exactly once, look at the protector.',
+  },
+  'back-rank': {
+    name: 'back-rank mate',
+    does: 'mates a king boxed in by its own pawns',
+    spot: 'If your king has no way off the back rank, make one before the heavy pieces arrive.',
+  },
+  mate: {
+    name: 'mating attack',
+    does: 'leads to forced checkmate',
+    spot: 'When the king is short of squares, look at every check first.',
+  },
+  'bad-trade': {
+    name: 'bad trade',
+    does: 'gives up more than it gets',
+    spot: 'Play out the whole exchange in your head and add it up before starting it.',
+  },
+  promotion: {
+    name: 'promotion',
+    does: 'turns a pawn into a new queen',
+    spot: 'With a pawn near the end, count whether anything can stop it.',
+  },
 };
 
 export interface Explanation {
@@ -65,11 +113,25 @@ const a = (p?: PieceType) => (p ? PIECE_NAME[p] : 'piece');
 const pawns = (n: number) => (n >= 1.5 ? `${Math.round(n)} pawns’ worth of material` : 'a pawn');
 
 const chance = (e: number) =>
-  e >= 0.9 ? 'winning' : e >= 0.7 ? 'much better' : e >= 0.57 ? 'slightly better' : e > 0.43 ? 'about equal' : e > 0.3 ? 'slightly worse' : e > 0.1 ? 'much worse' : 'losing';
+  e >= 0.9
+    ? 'winning'
+    : e >= 0.7
+      ? 'much better'
+      : e >= 0.57
+        ? 'slightly better'
+        : e > 0.43
+          ? 'about equal'
+          : e > 0.3
+            ? 'slightly worse'
+            : e > 0.1
+              ? 'much worse'
+              : 'losing';
 
 function shift(m: MoveAnalysis, who: string): string {
   const [x, y] = [chance(m.expectedBefore), chance(m.expectedAfter)];
-  return x === y ? `${who} position got worse, though it is still ${y}.` : `${who} position went from ${x} to ${y}.`;
+  return x === y
+    ? `${who} position got worse, though it is still ${y}.`
+    : `${who} position went from ${x} to ${y}.`;
 }
 
 export function explainMove(
@@ -87,18 +149,32 @@ export function explainMove(
   const reply = m.replyLine[0];
   const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
   const best = m.bestSan && m.bestUci !== m.uci ? m.bestSan : null;
-  const numbers = level === 'advanced' ? ` (${formatScore(m.scoreBefore)} to ${formatScore(m.scoreAfter)})` : '';
+  const numbers =
+    level === 'advanced' ? ` (${formatScore(m.scoreBefore)} to ${formatScore(m.scoreAfter)})` : '';
 
   if (!c) {
     const ev = m.events[0];
     const motif = ev && ev.confidence === 'verified' ? MOTIF_INFO[ev.motif] : null;
     const good = ['brilliant', 'great', 'best', 'excellent'].includes(m.classification);
     return {
-      headline: `${m.san} is ${m.classification === 'book' ? 'a book move' : m.classification === 'forced' ? 'the only legal move' : m.classification === 'miss' ? 'a missed chance' : `${/^[aeiou]/i.test(info.label) ? 'an' : 'a'} ${info.label.toLowerCase()} move`}`.replace('a best move', 'the best move'),
+      headline:
+        `${m.san} is ${m.classification === 'book' ? 'a book move' : m.classification === 'forced' ? 'the only legal move' : m.classification === 'miss' ? 'a missed chance' : `${/^[aeiou]/i.test(info.label) ? 'an' : 'a'} ${info.label.toLowerCase()} move`}`.replace(
+          'a best move',
+          'the best move',
+        ),
       what: good && motif ? `It ${motif.does}.` : info.meaning,
-      why: good && m.classification !== 'best' && m.altLines[1] && m.classification !== 'excellent' ? `The next best option, ${m.altLines[1].san[0]}, was clearly weaker.` : '',
+      why:
+        good && m.classification !== 'best' && m.altLines[1] && m.classification !== 'excellent'
+          ? `The next best option, ${m.altLines[1].san[0]}, was clearly weaker.`
+          : '',
       instead: best && m.classification === 'good' ? `${best} was slightly more accurate.` : undefined,
-      line: level !== 'beginner' && m.replyLine.length ? { label: 'Likely continuation', text: numberLine(game.moves[m.ply - 1]!.fenAfter, m.replyLine.slice(0, 6)) } : undefined,
+      line:
+        level !== 'beginner' && m.replyLine.length
+          ? {
+              label: 'Likely continuation',
+              text: numberLine(game.moves[m.ply - 1]!.fenAfter, m.replyLine.slice(0, 6)),
+            }
+          : undefined,
       uncertain: false,
     };
   }
@@ -113,7 +189,10 @@ export function explainMove(
   switch (c.kind) {
     case 'allowed-mate':
       what = `After ${m.san}, ${opp} can force checkmate ${inMoves(c.mateIn)}, starting with ${reply}.`;
-      why = c.motif === 'back-rank' ? `${Your} king is boxed in behind its own pawns.` : `${Your} king has run out of safe squares.`;
+      why =
+        c.motif === 'back-rank'
+          ? `${Your} king is boxed in behind its own pawns.`
+          : `${Your} king has run out of safe squares.`;
       spot = motif?.spot;
       break;
     case 'missed-mate':
@@ -168,8 +247,13 @@ export function explainMove(
     practise: mine ? { skill, text: `Practise ${SKILLS[skill].plain}.` } : undefined,
     line: c.line.length
       ? {
-          label: ['missed-win', 'missed-mate'].includes(c.kind) ? 'What you could have had' : 'How it goes wrong',
-          text: numberLine(['missed-win', 'missed-mate'].includes(c.kind) ? fen : game.moves[m.ply - 1]!.fenAfter, c.line.slice(0, level === 'beginner' ? 3 : 7)),
+          label: ['missed-win', 'missed-mate'].includes(c.kind)
+            ? 'What you could have had'
+            : 'How it goes wrong',
+          text: numberLine(
+            ['missed-win', 'missed-mate'].includes(c.kind) ? fen : game.moves[m.ply - 1]!.fenAfter,
+            c.line.slice(0, level === 'beginner' ? 3 : 7),
+          ),
         }
       : undefined,
     uncertain,
@@ -185,7 +269,7 @@ export const COACHES: Record<CoachStyle, { name: string; note: string }> = {
   roast: { name: 'Roast coach', note: 'Teases the move, never the player' },
 };
 
-const pickBy = <T,>(items: T[], seed: number) => items[Math.abs(seed) % items.length]!;
+const pickBy = <T>(items: T[], seed: number) => items[Math.abs(seed) % items.length]!;
 
 /** One optional remark in the coach's voice. It never adds chess claims. */
 export function remark(style: CoachStyle, m: MoveAnalysis): string {
@@ -193,12 +277,36 @@ export function remark(style: CoachStyle, m: MoveAnalysis): string {
   const good = ['brilliant', 'great'].includes(m.classification);
   if (!bad && !good) return '';
   const lines: Record<CoachStyle, [string[], string[]]> = {
-    friendly: [['This one is worth a minute. It comes up a lot.', 'Everyone misses these. Let’s make it the last time.', 'Good news: this is very trainable.'], ['Lovely. Remember how you found that.', 'That was the hard move, and you played it.']],
+    friendly: [
+      [
+        'This one is worth a minute. It comes up a lot.',
+        'Everyone misses these. Let’s make it the last time.',
+        'Good news: this is very trainable.',
+      ],
+      ['Lovely. Remember how you found that.', 'That was the hard move, and you played it.'],
+    ],
     analyst: [[''], ['']],
-    professor: [['Consider the principle, not only the move.', 'The position asked a question here. Let us read it again.'], ['A textbook decision.', 'Observe how little else worked.']],
-    advanced: [['Candidate moves first, then calculate.', 'Check the forcing replies before committing.'], ['Precise.', 'Only move, and you found it.']],
+    professor: [
+      [
+        'Consider the principle, not only the move.',
+        'The position asked a question here. Let us read it again.',
+      ],
+      ['A textbook decision.', 'Observe how little else worked.'],
+    ],
+    advanced: [
+      ['Candidate moves first, then calculate.', 'Check the forcing replies before committing.'],
+      ['Precise.', 'Only move, and you found it.'],
+    ],
     minimal: [[''], ['']],
-    roast: [['That move had a plan. The plan was your opponent’s.', 'Somewhere, a fork is laughing.', 'Bold. Wrong, but bold.', 'The piece did not see it coming either.'], ['Who are you and what have you done with the last move?', 'Fine. That was disgustingly good.']],
+    roast: [
+      [
+        'That move had a plan. The plan was your opponent’s.',
+        'Somewhere, a fork is laughing.',
+        'Bold. Wrong, but bold.',
+        'The piece did not see it coming either.',
+      ],
+      ['Who are you and what have you done with the last move?', 'Fine. That was disgustingly good.'],
+    ],
   };
   return pickBy(lines[style][bad ? 0 : 1], m.ply * 7 + m.uci.charCodeAt(0));
 }
@@ -226,11 +334,18 @@ export function summariseGame(game: Game, an: GameAnalysis): GameSummary {
   const serious = mine.filter((m) => ['blunder', 'mistake', 'miss'].includes(m.classification));
   const held = mine.filter((m) => m.expectedBefore < 0.35 && m.loss < 0.03).length;
   let strength: string;
-  if (special[0]) strength = `${special[0].san} on move ${Math.ceil(special[0].ply / 2)} was the only move that worked, and you found it.`;
-  else if (!serious.length && mine.length >= 10) strength = 'You got through the whole game without a serious mistake.';
+  if (special[0])
+    strength = `${special[0].san} on move ${Math.ceil(special[0].ply / 2)} was the only move that worked, and you found it.`;
+  else if (!serious.length && mine.length >= 10)
+    strength = 'You got through the whole game without a serious mistake.';
   else if (held >= 8) strength = `You kept finding solid moves in a worse position, ${held} of them.`;
-  else if (phases[0]) strength = `Your ${phases[0][0]} was your best phase, at ${Math.round(phases[0][1])}% accuracy.`;
-  else strength = acc === null ? 'The game was too short to judge your play fairly.' : `Overall accuracy was ${Math.round(acc)}%.`;
+  else if (phases[0])
+    strength = `Your ${phases[0][0]} was your best phase, at ${Math.round(phases[0][1])}% accuracy.`;
+  else
+    strength =
+      acc === null
+        ? 'The game was too short to judge your play fairly.'
+        : `Overall accuracy was ${Math.round(acc)}%.`;
 
   const by = new Map<SkillId, { cost: number; n: number }>();
   for (const m of serious) {
@@ -247,7 +362,8 @@ export function summariseGame(game: Game, an: GameAnalysis): GameSummary {
   let clock: string | undefined;
   if (game.timeControl.baseMs && clocks.length >= 15) {
     const left = clocks.at(-1)!.clockMs! / game.timeControl.baseMs;
-    if (res === 'loss' && left > 0.6) clock = `You finished with ${Math.round(left * 100)}% of your clock unused. Spending more of it on critical moves is free strength.`;
+    if (res === 'loss' && left > 0.6)
+      clock = `You finished with ${Math.round(left * 100)}% of your clock unused. Spending more of it on critical moves is free strength.`;
     else if (left < 0.05) clock = 'You played the end of this game almost out of time.';
   }
   return {
@@ -265,8 +381,11 @@ export function speakable(text: string): string {
   return text
     .replace(/\bO-O-O\b/g, 'castles queenside')
     .replace(/\bO-O\b/g, 'castles kingside')
-    .replace(/\b([KQRBN])([a-h]?[1-8]?)(x?)([a-h][1-8])(\+|#)?/g, (_, p: string, d: string, x: string, sq: string, s?: string) =>
-      `${names[p]} ${d ? d + ' ' : ''}${x ? 'takes ' : 'to '}${sq}${s === '+' ? ' check' : s === '#' ? ' checkmate' : ''}`)
+    .replace(
+      /\b([KQRBN])([a-h]?[1-8]?)(x?)([a-h][1-8])(\+|#)?/g,
+      (_, p: string, d: string, x: string, sq: string, s?: string) =>
+        `${names[p]} ${d ? d + ' ' : ''}${x ? 'takes ' : 'to '}${sq}${s === '+' ? ' check' : s === '#' ? ' checkmate' : ''}`,
+    )
     .replace(/\b([a-h])x([a-h][1-8])/g, '$1 takes $2')
     .replace(/[★✓≡□]/g, '');
 }

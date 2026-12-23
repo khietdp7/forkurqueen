@@ -19,8 +19,12 @@ const c = (x: Partial<ClassifyInput>) => classify({ ...base, ...x });
 describe('expected score', () => {
   it('is symmetric and monotonic', () => {
     expect(expectedScore({ kind: 'cp', cp: 0 }, 'w')).toBe(0.5);
-    expect(expectedScore({ kind: 'cp', cp: 120 }, 'w') + expectedScore({ kind: 'cp', cp: 120 }, 'b')).toBeCloseTo(1);
-    expect(expectedScore({ kind: 'cp', cp: 300 }, 'w')).toBeGreaterThan(expectedScore({ kind: 'cp', cp: 200 }, 'w'));
+    expect(
+      expectedScore({ kind: 'cp', cp: 120 }, 'w') + expectedScore({ kind: 'cp', cp: 120 }, 'b'),
+    ).toBeCloseTo(1);
+    expect(expectedScore({ kind: 'cp', cp: 300 }, 'w')).toBeGreaterThan(
+      expectedScore({ kind: 'cp', cp: 200 }, 'w'),
+    );
   });
   it('keeps mate separate from centipawns', () => {
     expect(expectedScore({ kind: 'mate', moves: 3, winner: 'b' }, 'w')).toBe(0);
@@ -55,7 +59,13 @@ describe('classification', () => {
     expect(c({ opponentLoss: 0.25, expectedBefore: 0.75, expectedAfter: 0.2 })).toBe('blunder');
   });
   it('requires a verified, meaningful, hard-to-replace sacrifice for brilliant', () => {
-    const s = { playedIsBest: true, sacrifice: 3, expectedBefore: 0.7, expectedAfter: 0.7, expectedSecond: 0.5 };
+    const s = {
+      playedIsBest: true,
+      sacrifice: 3,
+      expectedBefore: 0.7,
+      expectedAfter: 0.7,
+      expectedSecond: 0.5,
+    };
     expect(c(s)).toBe('brilliant');
     expect(c({ ...s, verified: false })).toBe('best');
     expect(c({ ...s, sacrifice: 1 })).toBe('great');

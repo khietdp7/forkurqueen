@@ -3,7 +3,13 @@ import type { MoveClass } from '@/types';
 /** Bump when any analytical rule changes; older analyses are then offered for reprocessing. */
 export const ANALYSIS_VERSION = 1;
 
-export const THRESHOLDS = { best: 0.005, excellent: 0.02, good: 0.05, inaccuracy: 0.1, mistake: 0.2 } as const;
+export const THRESHOLDS = {
+  best: 0.005,
+  excellent: 0.02,
+  good: 0.05,
+  inaccuracy: 0.1,
+  mistake: 0.2,
+} as const;
 
 export interface ClassifyInput {
   expectedBefore: number;
@@ -33,7 +39,13 @@ export function classify(x: ClassifyInput): MoveClass {
     const second = x.expectedSecond;
     const gap = second === null ? 0 : x.expectedBefore - second;
     const contested = x.expectedBefore < 0.97 && x.expectedBefore > 0.03;
-    if (x.verified && x.sacrifice >= 2 && x.expectedAfter >= 0.5 && (second === null || second < 0.9) && gap > 0.02)
+    if (
+      x.verified &&
+      x.sacrifice >= 2 &&
+      x.expectedAfter >= 0.5 &&
+      (second === null || second < 0.9) &&
+      gap > 0.02
+    )
       return 'brilliant';
     if (x.verified && gap >= 0.15 && contested && !x.isRecapture) return 'great';
     return 'best';
@@ -61,5 +73,6 @@ export function gameAccuracy(values: number[]): number | null {
   return 0.7 * mean(values) + 0.3 * mean(worst);
 }
 
-export const isError = (c: MoveClass) => c === 'inaccuracy' || c === 'mistake' || c === 'blunder' || c === 'miss';
+export const isError = (c: MoveClass) =>
+  c === 'inaccuracy' || c === 'mistake' || c === 'blunder' || c === 'miss';
 export const isSerious = (c: MoveClass) => c === 'mistake' || c === 'blunder' || c === 'miss';

@@ -25,8 +25,9 @@ export function positionalFeatures(fen: string, color: Color): PositionalFeature
     isolated: mine.filter((s) => !mine.some((t) => near(s, t) === 1)).map(toName),
     doubledFiles: [...'abcdefgh'].filter((_, f) => mine.filter((s) => fileOf(s) === f).length > 1),
     shield: pawnShield(b, color),
-    undeveloped: b.filter((p, s) => p?.color === color && (p.type === 'n' || p.type === 'b') && rankOf(s) === home)
-      .length,
+    undeveloped: b.filter(
+      (p, s) => p?.color === color && (p.type === 'n' || p.type === 'b') && rankOf(s) === home,
+    ).length,
   };
 }
 

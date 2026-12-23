@@ -112,5 +112,4 @@ export const resultFor = (g: Pick<Game, 'result' | 'playerColor'>): 'win' | 'los
 
 export const opponentOf = (g: Game) => (g.playerColor === 'b' ? g.white : g.black);
 export const opponentElo = (g: Game) => (g.playerColor === 'b' ? g.whiteElo : g.blackElo);
-export const moveLabel = (ply: number, color: Color) =>
-  `${Math.ceil(ply / 2)}${color === 'w' ? '.' : '...'}`;
+export const moveLabel = (ply: number, color: Color) => `${Math.ceil(ply / 2)}${color === 'w' ? '.' : '...'}`;

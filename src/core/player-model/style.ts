@@ -37,16 +37,61 @@ export function tendencies(games: Game[]): Tendency[] {
   const long = per.filter((p) => p.long);
   const score = (c: 'w' | 'b') => {
     const r = per.filter((p) => p.color === c && p.res);
-    return r.length < 3 ? null : pct(r.reduce((s, p) => s + (p.res === 'win' ? 1 : p.res === 'draw' ? 0.5 : 0), 0), r.length);
+    return r.length < 3
+      ? null
+      : pct(
+          r.reduce((s, p) => s + (p.res === 'win' ? 1 : p.res === 'draw' ? 0.5 : 0), 0),
+          r.length,
+        );
   };
   const out: Tendency[] = [
-    { id: 'castle', label: 'You castle in', value: pct(castled.length, per.length), detail: castled.length ? `of games, on move ${Math.round(avg(castled.map((p) => p.castle!)))} on average` : 'of games', games: per.length },
-    { id: 'queen', label: 'Early queen moves in', value: pct(per.filter((p) => p.earlyQueen).length, per.length), detail: 'of games, within your first five moves', games: per.length },
-    { id: 'capture', label: 'You capture on', value: `${Math.round(avg(per.map((p) => p.captures)) * 100)}%`, detail: `of moves and give check on ${Math.round(avg(per.map((p) => p.checks)) * 100)}%`, games: per.length },
-    { id: 'length', label: 'Your games last', value: `${Math.round(avg(per.map((p) => p.length)))} moves`, detail: 'on average', games: per.length },
+    {
+      id: 'castle',
+      label: 'You castle in',
+      value: pct(castled.length, per.length),
+      detail: castled.length
+        ? `of games, on move ${Math.round(avg(castled.map((p) => p.castle!)))} on average`
+        : 'of games',
+      games: per.length,
+    },
+    {
+      id: 'queen',
+      label: 'Early queen moves in',
+      value: pct(per.filter((p) => p.earlyQueen).length, per.length),
+      detail: 'of games, within your first five moves',
+      games: per.length,
+    },
+    {
+      id: 'capture',
+      label: 'You capture on',
+      value: `${Math.round(avg(per.map((p) => p.captures)) * 100)}%`,
+      detail: `of moves and give check on ${Math.round(avg(per.map((p) => p.checks)) * 100)}%`,
+      games: per.length,
+    },
+    {
+      id: 'length',
+      label: 'Your games last',
+      value: `${Math.round(avg(per.map((p) => p.length)))} moves`,
+      detail: 'on average',
+      games: per.length,
+    },
   ];
-  if (long.length >= 5) out.push({ id: 'queens', label: 'Queens are off by move 20 in', value: pct(long.filter((p) => p.queensOff).length, long.length), detail: 'of your longer games', games: long.length });
+  if (long.length >= 5)
+    out.push({
+      id: 'queens',
+      label: 'Queens are off by move 20 in',
+      value: pct(long.filter((p) => p.queensOff).length, long.length),
+      detail: 'of your longer games',
+      games: long.length,
+    });
   const [w, b] = [score('w'), score('b')];
-  if (w && b) out.push({ id: 'color', label: 'You score', value: w, detail: `with White and ${b} with Black`, games: per.length });
+  if (w && b)
+    out.push({
+      id: 'color',
+      label: 'You score',
+      value: w,
+      detail: `with White and ${b} with Black`,
+      games: per.length,
+    });
   return out;
 }

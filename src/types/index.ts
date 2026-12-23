@@ -32,14 +32,7 @@ export interface SearchBudget {
 }
 
 export type GameSource =
-  | 'chesscom'
-  | 'pgn'
-  | 'sparring'
-  | 'sparring-blind'
-  | 'diagnostic'
-  | 'adaptive'
-  | 'guided'
-  | 'scenario';
+  'chesscom' | 'pgn' | 'sparring' | 'sparring-blind' | 'diagnostic' | 'adaptive' | 'guided' | 'scenario';
 
 export type TimeClass = 'bullet' | 'blitz' | 'rapid' | 'classical' | 'daily' | 'untimed';
 
@@ -278,7 +271,8 @@ export interface PlayerProfile {
   sessionMinutes: number;
   pace: Pace;
   timeControls: TimeClass[];
-  isDemo?: boolean;
+  /** Academy lessons finished. */
+  lessons?: string[];
 }
 
 export type Pace = 'relaxed' | 'balanced' | 'intensive' | 'competitive';
@@ -355,13 +349,7 @@ export interface TrainingSession {
 }
 
 export type Difficulty =
-  | 'auto'
-  | 'foundation'
-  | 'beginner'
-  | 'developing'
-  | 'intermediate'
-  | 'advanced'
-  | 'expert';
+  'auto' | 'foundation' | 'beginner' | 'developing' | 'intermediate' | 'advanced' | 'expert';
 
 export interface RepertoireLine {
   id: string;

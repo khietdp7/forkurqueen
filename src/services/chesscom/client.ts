@@ -19,13 +19,25 @@ export class ChesscomError extends Error {
   }
 }
 
-export const usernameSchema = z.string().trim().regex(/^[A-Za-z0-9_-]{2,30}$/, 'Usernames use letters, digits, - and _ only.');
+export const usernameSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9_-]{2,30}$/, 'Usernames use letters, digits, - and _ only.');
 
 const rating = z.looseObject({ last: z.looseObject({ rating: z.number() }).optional() }).optional();
 const playerSchema = z.looseObject({ username: z.string(), url: z.string().optional() });
-const statsSchema = z.looseObject({ chess_rapid: rating, chess_blitz: rating, chess_bullet: rating, chess_daily: rating });
+const statsSchema = z.looseObject({
+  chess_rapid: rating,
+  chess_blitz: rating,
+  chess_bullet: rating,
+  chess_daily: rating,
+});
 const archivesSchema = z.object({ archives: z.array(z.string()) });
-const side = z.looseObject({ username: z.string(), rating: z.number().optional(), result: z.string().optional() });
+const side = z.looseObject({
+  username: z.string(),
+  rating: z.number().optional(),
+  result: z.string().optional(),
+});
 const monthSchema = z.object({
   games: z.array(
     z.looseObject({
@@ -76,11 +88,15 @@ export function createClient(fetcher: Fetcher = (...a) => fetch(...a), backoffMs
           await sleep(backoffMs * 2 ** attempt, signal);
           continue;
         }
-        throw new ChesscomError('Chess.com could not be reached. Check your connection, or import a PGN file instead.', 'offline');
+        throw new ChesscomError(
+          'Chess.com could not be reached. Check your connection, or import a PGN file instead.',
+          'offline',
+        );
       }
       let body: unknown;
       if (res.status === 304 && cached) body = cached.body;
-      else if (res.status === 404 || res.status === 410) throw new ChesscomError('Chess.com has no public player with that username.', 'not-found');
+      else if (res.status === 404 || res.status === 410)
+        throw new ChesscomError('Chess.com has no public player with that username.', 'not-found');
       else if (res.status === 429 || res.status >= 500) {
         if (attempt < 3) {
           const after = Number(res.headers.get('retry-after'));
@@ -88,7 +104,9 @@ export function createClient(fetcher: Fetcher = (...a) => fetch(...a), backoffMs
           continue;
         }
         throw new ChesscomError(
-          res.status === 429 ? 'Chess.com is limiting requests right now. Try again in a few minutes.' : 'Chess.com is having trouble right now. Try again later.',
+          res.status === 429
+            ? 'Chess.com is limiting requests right now. Try again in a few minutes.'
+            : 'Chess.com is having trouble right now. Try again later.',
           res.status === 429 ? 'rate-limit' : 'server',
         );
       } else if (!res.ok) throw new ChesscomError(`Chess.com refused the request (${res.status}).`, 'server');
@@ -96,13 +114,20 @@ export function createClient(fetcher: Fetcher = (...a) => fetch(...a), backoffMs
       const parsed = schema.safeParse(body);
       if (!parsed.success) throw new ChesscomError('Chess.com sent data in an unexpected format.', 'format');
       if (res.status !== 304)
-        await db.kv.put({ key, value: { etag: res.headers.get('etag') ?? undefined, modified: res.headers.get('last-modified') ?? undefined, body } satisfies Cached });
+        await db.kv.put({
+          key,
+          value: {
+            etag: res.headers.get('etag') ?? undefined,
+            modified: res.headers.get('last-modified') ?? undefined,
+            body,
+          } satisfies Cached,
+        });
       return parsed.data;
     }
   }
 
   /** One request at a time across the whole app. */
-  const get = <T,>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> => {
+  const get = <T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> => {
     const run = chain.then(() => request(path, schema, signal));
     chain = run.catch(() => {});
     return run;
@@ -124,7 +149,12 @@ export function createClient(fetcher: Fetcher = (...a) => fetch(...a), backoffMs
       const a = await get(`/player/${u.toLowerCase()}/games/archives`, archivesSchema, signal);
       return a.archives.flatMap((x) => x.match(/\/(\d{4}\/\d{2})$/)?.[1] ?? []).reverse();
     },
-    async month(u: string, month: string, profile: PlayerProfile, signal?: AbortSignal): Promise<{ games: Game[]; skipped: number }> {
+    async month(
+      u: string,
+      month: string,
+      profile: PlayerProfile,
+      signal?: AbortSignal,
+    ): Promise<{ games: Game[]; skipped: number }> {
       const m = await get(`/player/${u.toLowerCase()}/games/${month}`, monthSchema, signal);
       const games: Game[] = [];
       let skipped = 0;
@@ -135,7 +165,11 @@ export function createClient(fetcher: Fetcher = (...a) => fetch(...a), backoffMs
         }
         try {
           const color = g.white.username.toLowerCase() === u.toLowerCase() ? 'w' : 'b';
-          const extra: Partial<Game> = { rated: g.rated ?? false, whiteElo: g.white.rating, blackElo: g.black.rating };
+          const extra: Partial<Game> = {
+            rated: g.rated ?? false,
+            whiteElo: g.white.rating,
+            blackElo: g.black.rating,
+          };
           if (/^https:\/\/www\.chess\.com\//.test(g.url)) extra.url = g.url;
           if (g.end_time) extra.playedAt = g.end_time * 1000;
           if (g.time_class === 'daily') extra.timeClass = 'daily';

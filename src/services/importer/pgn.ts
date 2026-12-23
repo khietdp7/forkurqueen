@@ -10,7 +10,10 @@ export function splitPgn(text: string): string[] {
   let current: string[] = [];
   let sawMoves = false;
   let inComment = false;
-  for (const line of text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n')) {
+  for (const line of text
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n')) {
     const header = !inComment && /^\s*\[\w+\s+"/.test(line);
     if (header && sawMoves) {
       games.push(current.join('\n').trim());
@@ -31,7 +34,10 @@ export function splitPgn(text: string): string[] {
 
 const clean = (s: string | undefined, max = 80) =>
   // eslint-disable-next-line no-control-regex
-  (s ?? '').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, max);
+  (s ?? '')
+    .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '')
+    .trim()
+    .slice(0, max);
 
 export function parseClock(comment: string | undefined): number | undefined {
   const m = comment?.match(/\[%clk\s+(\d+):(\d+):(\d+(?:\.\d+)?)\]/);
@@ -82,27 +88,37 @@ export function parseGame(pgn: string, ctx: ParseContext, extra: Partial<Game> =
   try {
     c.loadPgn(pgn, { strict: false });
   } catch (e) {
-    throw new Error(`Could not replay the moves: ${e instanceof Error ? e.message.slice(0, 120) : 'invalid PGN'}`, { cause: e });
+    throw new Error(
+      `Could not replay the moves: ${e instanceof Error ? e.message.slice(0, 120) : 'invalid PGN'}`,
+      { cause: e },
+    );
   }
   const h = c.getHeaders();
-  if (h.Variant && !/^(standard|from position)$/i.test(h.Variant)) throw new Error(`${clean(h.Variant, 30)} is not standard chess.`);
+  if (h.Variant && !/^(standard|from position)$/i.test(h.Variant))
+    throw new Error(`${clean(h.Variant, 30)} is not standard chess.`);
   const comments = new Map(c.getComments().map((x) => [x.fen, x.comment]));
   const verbose = c.history({ verbose: true });
   if (!verbose.length) throw new Error('No moves found.');
   if (verbose.length > 1200) throw new Error('This game has too many moves.');
-  const moves = toGameMoves(c, verbose.map((m) => parseClock(comments.get(m.after))));
+  const moves = toGameMoves(
+    c,
+    verbose.map((m) => parseClock(comments.get(m.after))),
+  );
   const initialFen = verbose[0]!.before ?? START_FEN;
   const white = clean(h.White) || 'White';
   const black = clean(h.Black) || 'Black';
   const { control, timeClass } = parseTimeControl(h.TimeControl);
   const end = gameEnd(c);
-  const headerResult = ['1-0', '0-1', '1/2-1/2'].includes(h.Result ?? '') ? (h.Result as Game['result']) : '*';
+  const headerResult = ['1-0', '0-1', '1/2-1/2'].includes(h.Result ?? '')
+    ? (h.Result as Game['result'])
+    : '*';
   const elo = (v?: string) => {
     const n = Number(v);
     return Number.isInteger(n) && n > 0 && n < 4000 ? n : undefined;
   };
   const link = h.Link ?? h.Site;
-  const url = link && /^https:\/\/(www\.)?(chess\.com|lichess\.org)\/[\w/?=.-]+$/i.test(link) ? link : undefined;
+  const url =
+    link && /^https:\/\/(www\.)?(chess\.com|lichess\.org)\/[\w/?=.-]+$/i.test(link) ? link : undefined;
   const at = playedAt(h);
   const g: Game = {
     id: newId(),
@@ -137,7 +153,12 @@ export interface ImportResult {
 }
 
 /** Parses in small batches so a large file never blocks the interface. */
-export async function parsePgnFile(text: string, ctx: ParseContext, onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<ImportResult> {
+export async function parsePgnFile(
+  text: string,
+  ctx: ParseContext,
+  onProgress?: (done: number, total: number) => void,
+  signal?: AbortSignal,
+): Promise<ImportResult> {
   const parts = splitPgn(text);
   const out: ImportResult = { games: [], errors: [] };
   for (let i = 0; i < parts.length; i++) {
@@ -156,7 +177,22 @@ export async function parsePgnFile(text: string, ctx: ParseContext, onProgress?:
 }
 
 /** PGN for games played here. */
-export function buildPgn(g: Pick<Game, 'white' | 'black' | 'whiteElo' | 'blackElo' | 'result' | 'playedAt' | 'timeControl' | 'initialFen' | 'moves' | 'termination'>, event: string): string {
+export function buildPgn(
+  g: Pick<
+    Game,
+    | 'white'
+    | 'black'
+    | 'whiteElo'
+    | 'blackElo'
+    | 'result'
+    | 'playedAt'
+    | 'timeControl'
+    | 'initialFen'
+    | 'moves'
+    | 'termination'
+  >,
+  event: string,
+): string {
   const c = new Chess(g.initialFen);
   const d = new Date(g.playedAt);
   const iso = d.toISOString();
@@ -170,7 +206,10 @@ export function buildPgn(g: Pick<Game, 'white' | 'black' | 'whiteElo' | 'blackEl
   c.setHeader('Result', g.result);
   if (g.whiteElo) c.setHeader('WhiteElo', String(g.whiteElo));
   if (g.blackElo) c.setHeader('BlackElo', String(g.blackElo));
-  c.setHeader('TimeControl', g.timeControl.baseMs === null ? '-' : `${g.timeControl.baseMs / 1000}+${g.timeControl.incMs / 1000}`);
+  c.setHeader(
+    'TimeControl',
+    g.timeControl.baseMs === null ? '-' : `${g.timeControl.baseMs / 1000}+${g.timeControl.incMs / 1000}`,
+  );
   c.setHeader('Termination', g.termination);
   for (const m of g.moves) {
     c.move({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] });

@@ -19,7 +19,14 @@ export async function playGame(
   let end = gameEnd(c);
   while (!end && c.history().length < maxPlies) {
     const o = c.turn() === 'w' ? white : black;
-    const r = await chooseMove({ chess: c, position: position(c), history: c.history(), opponent: o, engine, book });
+    const r = await chooseMove({
+      chess: c,
+      position: position(c),
+      history: c.history(),
+      opponent: o,
+      engine,
+      book,
+    });
     via[r.via] = (via[r.via] ?? 0) + 1;
     c.move({ from: r.uci.slice(0, 2), to: r.uci.slice(2, 4), promotion: r.uci[4] });
     end = gameEnd(c);

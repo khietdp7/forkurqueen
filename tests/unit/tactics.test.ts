@@ -83,22 +83,50 @@ describe('threats', () => {
 describe('causes', () => {
   it('blames walking into a capture', () => {
     const fen = '4k3/8/8/3p4/8/2N5/8/4K3 w - - 0 1';
-    const c = findCause({ fen, played: 'c3e4', bestLine: ['c3d5'], replyLine: ['d5e4'], scoreBefore: cp(300), scoreAfter: cp(-100) });
+    const c = findCause({
+      fen,
+      played: 'c3e4',
+      bestLine: ['c3d5'],
+      replyLine: ['d5e4'],
+      scoreBefore: cp(300),
+      scoreAfter: cp(-100),
+    });
     expect(c).toMatchObject({ kind: 'moved-into-capture', piece: 'n', material: 3 });
     expect(c.line).toEqual(['dxe4']);
   });
   it('recognises an ignored threat', () => {
     const fen = '4k3/8/8/8/3p4/2N5/8/4K3 w - - 0 1';
-    const c = findCause({ fen, played: 'e1f1', bestLine: ['c3e4'], replyLine: ['d4c3'], scoreBefore: cp(200), scoreAfter: cp(-100) });
+    const c = findCause({
+      fen,
+      played: 'e1f1',
+      bestLine: ['c3e4'],
+      replyLine: ['d4c3'],
+      scoreBefore: cp(200),
+      scoreAfter: cp(-100),
+    });
     expect(c.kind).toBe('ignored-threat');
   });
   it('recognises a missed free piece', () => {
     const fen = '4k3/8/8/3n4/8/2N5/8/4K3 w - - 0 1';
-    const c = findCause({ fen, played: 'e1f1', bestLine: ['c3d5'], replyLine: ['d5c3'].slice(1).concat('e8d7'), scoreBefore: cp(400), scoreAfter: cp(0) });
+    const c = findCause({
+      fen,
+      played: 'e1f1',
+      bestLine: ['c3d5'],
+      replyLine: ['d5c3'].slice(1).concat('e8d7'),
+      scoreBefore: cp(400),
+      scoreAfter: cp(0),
+    });
     expect(c).toMatchObject({ kind: 'missed-win', motif: 'hanging', piece: 'n' });
   });
   it('admits when it does not know', () => {
-    const c = findCause({ fen: new Chess().fen(), played: 'a2a3', bestLine: ['e2e4', 'e7e5'], replyLine: ['e7e5', 'e2e4'], scoreBefore: cp(100), scoreAfter: cp(-60) });
+    const c = findCause({
+      fen: new Chess().fen(),
+      played: 'a2a3',
+      bestLine: ['e2e4', 'e7e5'],
+      replyLine: ['e7e5', 'e2e4'],
+      scoreBefore: cp(100),
+      scoreAfter: cp(-60),
+    });
     expect(c.kind).toBe('unclear');
   });
   it('does not blame a sound exchange cut off by the end of the line', () => {

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildPgn, parseClock, parseGame, parsePgnFile, parseTimeControl, splitPgn } from '@/services/importer/pgn';
+import {
+  buildPgn,
+  parseClock,
+  parseGame,
+  parsePgnFile,
+  parseTimeControl,
+  splitPgn,
+} from '@/services/importer/pgn';
 import { profile } from '../fixtures/helpers';
 
 export const PGN = `[Event "Live Chess"]
@@ -19,7 +26,15 @@ const ctx = { profile: profile({ aliases: [] }), source: 'pgn' as const };
 describe('PGN import', () => {
   it('reads metadata, clocks and result, and keeps the original', () => {
     const g = parseGame(PGN, ctx);
-    expect(g).toMatchObject({ playerColor: 'w', result: '1-0', whiteElo: 812, timeClass: 'rapid', plyCount: 7, url: 'https://www.chess.com/game/live/123', pgn: PGN });
+    expect(g).toMatchObject({
+      playerColor: 'w',
+      result: '1-0',
+      whiteElo: 812,
+      timeClass: 'rapid',
+      plyCount: 7,
+      url: 'https://www.chess.com/game/live/123',
+      pgn: PGN,
+    });
     expect(g.moves[0]!.clockMs).toBe(598_100);
     expect(g.moves[6]!.clockMs).toBeUndefined();
   });
@@ -36,7 +51,13 @@ describe('PGN import', () => {
     expect(parseGame(other, ctx).fingerprint).toBe(parseGame(other.replace('rapid', ''), ctx).fingerprint);
   });
   it('treats headers as untrusted', () => {
-    const g = parseGame(PGN.replace('Rival', '<img src=x>\u202Eevil').replace('https://www.chess.com/game/live/123', 'javascript:alert(1)'), ctx);
+    const g = parseGame(
+      PGN.replace('Rival', '<img src=x>\u202Eevil').replace(
+        'https://www.chess.com/game/live/123',
+        'javascript:alert(1)',
+      ),
+      ctx,
+    );
     expect(g.black).toBe('<img src=x>evil');
     expect(g.url).toBeUndefined();
   });

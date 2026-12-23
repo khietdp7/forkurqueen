@@ -6,16 +6,56 @@ import { leadMotif } from '../tactics/cause';
 import { threatsAgainst } from '../tactics/motifs';
 
 export const SKILLS: Record<SkillId, { name: string; plain: string; means: string }> = {
-  tactics: { name: 'Tactical vision', plain: 'spotting winning shots', means: 'A move that won material or forced mate was available. Did you find it?' },
-  threats: { name: 'Threat awareness', plain: 'seeing what your opponent wants', means: 'Your opponent was threatening to win material. Did your move deal with it?' },
-  material: { name: 'Piece safety', plain: 'keeping pieces protected', means: 'Every contested move. Did it avoid giving material away?' },
-  calculation: { name: 'Calculation', plain: 'finding the one good quiet move', means: 'Only one quiet move held the position. Did you find it or something close?' },
-  'king-safety': { name: 'King safety', plain: 'not getting mated', means: 'You were facing a mating threat. Did your move stop it?' },
-  opening: { name: 'Opening play', plain: 'getting out of the opening in good shape', means: 'Each opening move. Did it keep your position healthy?' },
-  defense: { name: 'Defending', plain: 'holding worse positions', means: 'You were worse but not lost. Did your move keep the damage down?' },
-  conversion: { name: 'Converting wins', plain: 'finishing won games', means: 'You were clearly winning. Did your move keep it that way?' },
-  endgame: { name: 'Endgames', plain: 'playing the endgame', means: 'Contested endgame moves. Did you hold your ground?' },
-  time: { name: 'Clock handling', plain: 'managing your clock', means: 'Timed games of 20+ moves. Did you avoid playing on your last seconds?' },
+  tactics: {
+    name: 'Tactical vision',
+    plain: 'spotting winning shots',
+    means: 'A move that won material or forced mate was available. Did you find it?',
+  },
+  threats: {
+    name: 'Threat awareness',
+    plain: 'seeing what your opponent wants',
+    means: 'Your opponent was threatening to win material. Did your move deal with it?',
+  },
+  material: {
+    name: 'Piece safety',
+    plain: 'keeping pieces protected',
+    means: 'Every contested move. Did it avoid giving material away?',
+  },
+  calculation: {
+    name: 'Calculation',
+    plain: 'finding the one good quiet move',
+    means: 'Only one quiet move held the position. Did you find it or something close?',
+  },
+  'king-safety': {
+    name: 'King safety',
+    plain: 'not getting mated',
+    means: 'You were facing a mating threat. Did your move stop it?',
+  },
+  opening: {
+    name: 'Opening play',
+    plain: 'getting out of the opening in good shape',
+    means: 'Each opening move. Did it keep your position healthy?',
+  },
+  defense: {
+    name: 'Defending',
+    plain: 'holding worse positions',
+    means: 'You were worse but not lost. Did your move keep the damage down?',
+  },
+  conversion: {
+    name: 'Converting wins',
+    plain: 'finishing won games',
+    means: 'You were clearly winning. Did your move keep it that way?',
+  },
+  endgame: {
+    name: 'Endgames',
+    plain: 'playing the endgame',
+    means: 'Contested endgame moves. Did you hold your ground?',
+  },
+  time: {
+    name: 'Clock handling',
+    plain: 'managing your clock',
+    means: 'Timed games of 20+ moves. Did you avoid playing on your last seconds?',
+  },
 };
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
@@ -43,7 +83,14 @@ export function skillOfMistake(m: MoveAnalysis): { skill: SkillId; motif?: Motif
       return { skill: 'material', motif: c.motif };
     default:
       return {
-        skill: m.phase === 'opening' ? 'opening' : m.phase === 'endgame' ? 'endgame' : m.expectedBefore < 0.4 ? 'defense' : 'calculation',
+        skill:
+          m.phase === 'opening'
+            ? 'opening'
+            : m.phase === 'endgame'
+              ? 'endgame'
+              : m.expectedBefore < 0.4
+                ? 'defense'
+                : 'calculation',
       };
   }
 }
