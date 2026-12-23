@@ -20,8 +20,10 @@ description: How Fork Ur Queen chooses, schedules and grades exercises. Use when
 ## Puzzles
 
 1. `npm run data:puzzles -- <seed> <games> <outfile>`; run different seeds in parallel.
-2. `npx vite-node scripts/merge-puzzles.ts -- <shards…>` writes `src/data/puzzles.json`.
-3. Look at a sample of ten on a board before shipping.
+2. For king safety, opening and calculation: `npm run data:puzzles -- focus <seed> <minutes> <outfile>`.
+3. `npx vite-node scripts/verify-puzzles.ts -- <outfile> <shards…>` drops answers that a deeper, fresh search does not confirm.
+4. `npx vite-node scripts/merge-puzzles.ts -- src/data/puzzles.json <verified…>` writes `src/data/puzzles.json`. Name the current file first, or its puzzles are lost.
+5. Look at a sample of ten on a board before shipping.
 
 ## Validate
 
