@@ -110,7 +110,15 @@ export function findCause(x: CauseInput): MoveCause {
   const swing = bestNet - playedNet;
   const r = x.replyLine[0];
 
-  if (playedNet <= -1 && swing >= 1 && r) {
+  // Putting a safe piece where it can simply be taken needs no comparison: the better line may be
+  // cut off mid-exchange, and its material count then says nothing about this move.
+  const gaveAway =
+    !!r &&
+    !m.captured &&
+    r.slice(2, 4) === m.to &&
+    see(afterBoard, toIndex(m.to), other(mover)) >= 1 &&
+    !hangingPieces(board, mover).some((h) => h.square === toIndex(m.from));
+  if (playedNet <= -1 && (swing >= 1 || gaveAway) && r) {
     const to = toIndex(r.slice(2, 4));
     const victim = afterBoard[to];
     const lost = -playedNet;

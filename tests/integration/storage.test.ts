@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GameAnalysis } from '@/types';
+import { ANALYSIS_VERSION } from '@/core/classification/classify';
 import { createClient } from '@/services/chesscom/client';
 import { exportBackup, importBackup } from '@/services/storage/backup';
 import { db, evalCache } from '@/services/storage/db';
@@ -94,7 +95,7 @@ describe('backup', () => {
     expect(await db.games.count()).toBe(0);
     await importBackup(text);
     await importBackup(text);
-    expect(await db.games.get('g1')).toEqual({ ...g, analyzedVersion: 1 });
+    expect(await db.games.get('g1')).toEqual({ ...g, analyzedVersion: ANALYSIS_VERSION });
     expect(await db.games.count()).toBe(1);
   });
   it('rejects foreign or damaged files and leaves data alone', async () => {

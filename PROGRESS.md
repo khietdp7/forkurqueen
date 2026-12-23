@@ -25,7 +25,6 @@ Milestones 0 to 6 are built. Read [ROADMAP.md](ROADMAP.md) for what is left.
 - Puzzle difficulty is estimated. Few original puzzles exist for king safety, openings and calculation.
 - Overloading, deflection and zwischenzug are not detected.
 - Most copy is inline, so translation needs an extraction pass.
-- The owner still has to choose a licence, see the README.
 
 ## Next task
 

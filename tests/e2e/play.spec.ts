@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ANALYSIS_VERSION } from '../../src/core/classification/classify';
 import { Chess } from 'chess.js';
 import { guest, move, stored, watchErrors } from './helpers';
 
@@ -52,7 +53,7 @@ test('guest plays a complete game against a random opponent and reviews it', asy
   // Real Stockfish in the browser produces this summary.
   await expect(page.getByText(/% accuracy/).first()).toBeVisible({ timeout: 90_000 });
   const [game] = await stored<{ analyzedVersion: number; result: string; source: string }[]>(page, 'games');
-  expect(game).toMatchObject({ analyzedVersion: 1, source: 'sparring-blind' });
+  expect(game).toMatchObject({ analyzedVersion: ANALYSIS_VERSION, source: 'sparring-blind' });
   const [analysis] = await stored<{ engine: string; moves: unknown[] }[]>(page, 'analyses');
   expect(analysis!.engine).toContain('Stockfish');
   expect(errors).toEqual([]);

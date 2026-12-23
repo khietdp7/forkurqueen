@@ -515,6 +515,13 @@ function About() {
           published data service. It is not affiliated with or endorsed by Chess.com.
         </p>
         <p>Never use this app, or any engine, to get help during a game against another person.</p>
+        <p>
+          Free software under the GNU GPL, version 3 or later, without warranty.{' '}
+          <a href="https://github.com/khietdp7/forkurqueen" target="_blank" rel="noreferrer">
+            Get the source code
+          </a>
+          .
+        </p>
       </section>
       <section className="stack">
         <h2>How it judges</h2>
@@ -545,7 +552,7 @@ function About() {
           ))}
         </ul>
         <p className="small dim">
-          Full notices ship with the source code in THIRD_PARTY_NOTICES.md. The engine licence is{' '}
+          Full notices ship with the source code in THIRD_PARTY_NOTICES.md. The full GPL text is{' '}
           <a href="engine/COPYING.txt">included here</a>.
         </p>
       </section>
