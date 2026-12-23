@@ -42,4 +42,6 @@ For GitHub Pages, set Settings > Pages > Source to "GitHub Actions" once, then r
 
 ## Licence
 
-The owner has not chosen a licence for the app's own code yet. The bundled Stockfish build is GPL-3.0 and two piece sets are GPL-2.0-or-later, so distributing the site means meeting those terms. Choosing GPL-3.0-or-later for the project would be the simplest way.
+Fork Ur Queen is free software under the [GNU General Public License, version 3 or later](LICENSE). You may use, study, change and share it. If you distribute a version, share its source under the same licence. There is no warranty.
+
+Bundled third-party parts keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

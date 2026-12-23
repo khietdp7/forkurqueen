@@ -1,5 +1,7 @@
 # Third-party notices
 
+Fork Ur Queen itself is licensed under GPL-3.0-or-later. Source: https://github.com/khietdp7/forkurqueen
+
 ## Shipped with the app
 
 | Component | Where | Licence | Source |
