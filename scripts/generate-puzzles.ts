@@ -3,6 +3,7 @@
  * deep search shows one clearly best move. Usage: npm run data:puzzles -- <seed> <games> <outfile>
  * Add `focus` and minutes for king safety, opening and calculation only, from named openings:
  * npm run data:puzzles -- focus <seed> <minutes> <outfile>
+ * Use `king` in place of `focus` for king safety alone, which is rare in ordinary play.
  * Merge shards into src/data/puzzles.json with scripts/merge-puzzles.ts.
  */
 import { writeFileSync } from 'node:fs';
@@ -25,7 +26,10 @@ import { nodeTransport } from './node-engine';
 import { playGame } from './selfplay';
 
 const [seed, games, out] = process.argv.slice(-3) as [string, string, string];
-const focus = process.argv.at(-4) === 'focus';
+const mode = process.argv.at(-4);
+/** `king` looks only for king safety, by trying every move that creates a mating threat. */
+const king = mode === 'king';
+const focus = mode === 'focus' || king;
 const engine = new Engine(nodeTransport, undefined, 64);
 const book = await loadOpenings();
 const rng = createRng(Number(seed));
@@ -173,7 +177,7 @@ const start = Date.now();
 if (focus) {
   const until = start + Number(games) * 60_000;
   const lines = book.lines.filter((l) => l.moves.length >= 4 && l.moves.length <= 14);
-  while (Date.now() < until && rows.length < QUOTA * 3) {
+  while (Date.now() < until && rows.length < (king ? QUOTA : QUOTA * 3)) {
     const c = new Chess();
     for (const san of rng.pick(lines).moves) c.move(san);
     // Each game has its own carelessness, so mistakes of every size turn up.
@@ -187,13 +191,30 @@ if (focus) {
       const e = r.lines.map((l) => expectedScore(l.score, c.turn()));
       // A first look rules out positions with several good moves before any real search.
       const promising = e.length > 1 && e[0]! - e[1]! >= 0.1 && e[0]! > 0.35 && e[0]! < 0.98;
-      const aim = wait-- > 0 || !promising ? null : wanted(fen, ply);
+      const aim = wait-- > 0 || !promising || king ? null : wanted(fen, ply);
       if (aim) {
         const before = rows.length;
         await consider(fen, c.history({ verbose: true }).at(-1)!.to, aim);
         if (rows.length > before) {
           taken++;
           wait = 6;
+        }
+      }
+      if (king && ply > 12 && wait <= 0) {
+        for (const m of c.moves({ verbose: true })) {
+          if (m.captured || taken >= 3) continue;
+          if (!threatsAgainst(m.after, turnOf(m.after)).some((t) => t.kind === 'mate')) continue;
+          const look = await engine.evaluate(fromFen(m.after), { nodes: 5_000, multipv: 2 });
+          const d = look.lines.map((l) => expectedScore(l.score, turnOf(m.after)));
+          // The threat has to be a reasonable move, not a blunder that happens to threaten mate.
+          if (d.length < 2 || d[0]! - d[1]! < 0.1 || d[0]! > 0.85) continue;
+          const before = rows.length;
+          await consider(m.after, m.to, 'king-safety');
+          if (rows.length > before) {
+            taken++;
+            wait = 8;
+            break;
+          }
         }
       }
       const weights = e.map((x) => Math.exp((x - e[0]!) / slack));
