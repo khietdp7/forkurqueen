@@ -36,7 +36,7 @@ Per move `100 × exp(-4.5 × loss)`. Per game `0.7 × mean + 0.3 × mean of the 
 
 ## Why a move was bad (`core/tactics`)
 
-Causes are tried from most to least concrete: allowed mate, missed mate, moved into a capture, ignored a threat, left something hanging, allowed a tactic, missed a win, bad trade. Exchanges are settled by simulating legal captures, so pins count. A motif is *verified* only if the engine line wins the material it claims.
+Causes are tried from most to least concrete: allowed mate, missed mate, moved into a capture, ignored a threat, left something hanging, allowed a tactic, missed a win, bad trade. Exchanges are settled by simulating legal captures, so pins count. Moving a safe piece onto a square where it can be won counts by itself; other material causes compare the played line with the better one. A motif is *verified* only if the engine line wins the material it claims.
 
 When no tactic explains the loss, `purpose.ts` states one visible fact about the better move: it wins or saves material in the line, castles, rescues an attacked piece, develops, takes an open file, claims the centre, activates the king or pushes a passed pawn. If none applies, the coach says it does not know and shows the line.
 

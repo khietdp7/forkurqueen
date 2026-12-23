@@ -4,6 +4,7 @@ import { hangingPieces, parseBoard, see, toIndex, toName } from '@/core/chess/bo
 import { findCause, lineMaterial } from '@/core/tactics/cause';
 import { detectMotifs, threatsAgainst } from '@/core/tactics/motifs';
 import { positionalFeatures } from '@/core/tactics/positional';
+import { gameFrom } from '../fixtures/helpers';
 
 const motifs = (fen: string, uci: string) => detectMotifs(fen, uci).map((e) => e.motif);
 const cp = (n: number) => ({ kind: 'cp', cp: n }) as const;
@@ -93,6 +94,18 @@ describe('causes', () => {
     });
     expect(c).toMatchObject({ kind: 'moved-into-capture', piece: 'n', material: 3 });
     expect(c.line).toEqual(['dxe4']);
+  });
+  it('names a hung queen even when the better line is cut off mid-exchange', () => {
+    const g = gameFrom('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6 Bg5 h6 Bh4 g5 Bg3 Qe7 Nc3');
+    const c = findCause({
+      fen: g.moves.at(-1)!.fenAfter,
+      played: 'e7e6',
+      bestLine: ['e8g8', 'a2a3', 'e7e6', 'c4e6'],
+      replyLine: ['c4e6', 'c8e6'],
+      scoreBefore: cp(0),
+      scoreAfter: cp(600),
+    });
+    expect(c).toMatchObject({ kind: 'moved-into-capture', piece: 'q', material: 6 });
   });
   it('recognises an ignored threat', () => {
     const fen = '4k3/8/8/8/3p4/2N5/8/4K3 w - - 0 1';
