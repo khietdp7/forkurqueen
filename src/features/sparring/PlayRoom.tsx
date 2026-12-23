@@ -1,10 +1,22 @@
-import { Flag, Handshake, Lightbulb, Undo2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  ChevronFirst,
+  ChevronLast,
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  Handshake,
+  Lightbulb,
+  Undo2,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useApp } from '@/app/store';
 import { Board, type BoardProps } from '@/components/Board';
+import { Captured } from '@/components/Captured';
 import { Avatar, Mascot } from '@/components/Mascot';
 import { Modal, MoveList, Page } from '@/components/ui';
+import { capturedPieces, material, parseBoard } from '@/core/chess/board';
+import { START_FEN } from '@/core/chess/game';
 import { ARCHETYPES } from '@/core/opponents/archetypes';
 import type { Color } from '@/types';
 import { remaining, useSession } from './session';
@@ -35,6 +47,50 @@ export function PlayRoom() {
     return () => clearInterval(t);
   }, [timed, s.end, checkFlag]);
 
+  // Looking back never touches the game. Any new move or takeback returns to the current position.
+  const [view, setView] = useState<{ ply: number; of: number } | null>(null);
+  const count = s.live?.moves.length ?? 0;
+  const shown = view && view.of === count ? view.ply : count;
+  const go = (ply: number) => {
+    const p = Math.max(0, Math.min(count, ply));
+    setView(p === count ? null : { ply: p, of: count });
+  };
+  const byKeyboard = useRef(false);
+  useEffect(() => {
+    const point = () => (byKeyboard.current = false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') byKeyboard.current = true;
+      const to = { ArrowLeft: shown - 1, ArrowRight: shown + 1, Home: 0, End: count }[e.key];
+      const el = e.target instanceof Element ? e.target : null;
+      if (
+        to === undefined ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        el?.closest('input, textarea, select, dialog, [role=dialog]')
+      )
+        return;
+      // Keyboard players use the arrows to move between squares.
+      if (byKeyboard.current && el?.closest('[role=grid]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const p = Math.max(0, Math.min(count, to));
+      setView(p === count ? null : { ply: p, of: count });
+    };
+    window.addEventListener('pointerdown', point, true);
+    window.addEventListener('keydown', key, true);
+    return () => {
+      window.removeEventListener('pointerdown', point, true);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, [shown, count]);
+  const liveMoves = s.live?.moves;
+  const initialFen = s.live?.config.scenario?.fen ?? START_FEN;
+  const { taken, points } = useMemo(() => {
+    const boards = [initialFen, ...(liveMoves ?? []).slice(0, shown).map((m) => m.fenAfter)].map(parseBoard);
+    return { taken: capturedPieces(boards), points: material(boards.at(-1)!) };
+  }, [initialFen, liveMoves, shown]);
+
   if (!s.live) return checked ? <Navigate to="/sparring" replace /> : null;
   const { config, moves, assistance } = s.live;
   const { opponent, color, scenario } = config;
@@ -46,11 +102,15 @@ export function PlayRoom() {
   const achieved = scenario && s.end && (scenario.goal === 'win' ? won === true : won !== false);
 
   const marks: NonNullable<BoardProps['marks']> = {};
-  s.hint?.squares.forEach((q) => (marks[q] = 'info'));
-  s.intervention?.squares.forEach((q) => (marks[q] = 'bad'));
-  const arrows: BoardProps['arrows'] = s.hint?.move
-    ? [{ from: s.hint.move.slice(0, 2), to: s.hint.move.slice(2, 4), tone: 'good' }]
-    : [];
+  const past = shown < count;
+  if (!past) {
+    s.hint?.squares.forEach((q) => (marks[q] = 'info'));
+    s.intervention?.squares.forEach((q) => (marks[q] = 'bad'));
+  }
+  const arrows: BoardProps['arrows'] =
+    !past && s.hint?.move
+      ? [{ from: s.hint.move.slice(0, 2), to: s.hint.move.slice(2, 4), tone: 'good' }]
+      : [];
 
   const Clock = ({ side }: { side: Color }) => {
     if (!timed) return null;
@@ -81,6 +141,7 @@ export function PlayRoom() {
                   : 'Strength and style hidden'}
               </div>
             </div>
+            <Captured pieces={taken[color]} color={color} lead={points[them] - points[color]} />
             {s.thinking && !s.end && (
               <span className="small dim" role="status">
                 Thinking…
@@ -89,24 +150,61 @@ export function PlayRoom() {
             <Clock side={them} />
           </div>
           <Board
-            fen={s.fen}
+            fen={past ? (moves[shown - 1]?.fenAfter ?? initialFen) : s.fen}
             orientation={color}
-            movable={s.end || s.intervention || s.error || (s.thinking && turn === color) ? null : color}
+            movable={
+              past || s.end || s.intervention || s.error || (s.thinking && turn === color) ? null : color
+            }
             onMove={(uci) => s.userMove(uci)}
-            premoves={s.premoves}
+            premoves={past ? undefined : s.premoves}
             onPremove={s.premove}
             onCancelPremoves={s.cancelPremoves}
-            lastMove={moves.at(-1)?.uci}
+            lastMove={moves[shown - 1]?.uci}
             marks={marks}
             arrows={arrows}
           />
           <div className="plate">
             <strong>{config.playerName}</strong>
             <span className="small dim num">{config.playerElo}</span>
+            <Captured pieces={taken[them]} color={them} lead={points[color] - points[them]} />
             <Clock side={color} />
           </div>
         </div>
         <div className="side stack" style={{ '--gap': '1.25rem' } as React.CSSProperties}>
+          <div
+            className="row"
+            role="group"
+            aria-label="Look back through the game"
+            style={{ '--gap': '0.375rem' } as React.CSSProperties}
+          >
+            <button className="btn icon" onClick={() => go(0)} disabled={shown === 0} aria-label="First move">
+              <ChevronFirst size={18} />
+            </button>
+            <button
+              className="btn icon"
+              onClick={() => go(shown - 1)}
+              disabled={shown === 0}
+              aria-label="Previous move"
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <button
+              className="btn icon"
+              onClick={() => go(shown + 1)}
+              disabled={!past}
+              aria-label="Next move"
+            >
+              <ChevronRight size={18} />
+            </button>
+            <button
+              className={`btn icon ${past ? 'primary' : ''}`}
+              onClick={() => go(count)}
+              disabled={!past}
+              aria-label="Latest move"
+            >
+              <ChevronLast size={18} />
+            </button>
+          </div>
           {s.end ? (
             <div className="panel stack" role="status">
               <div className="row" style={{ flexWrap: 'nowrap' }}>
@@ -154,6 +252,7 @@ export function PlayRoom() {
           ) : (
             <>
               <p role="status">
+                {past && 'Looking back. '}
                 {s.error ? '' : turn === color ? 'Your move.' : `${opponent.name} is thinking.`}
                 {scenario && (
                   <span className="dim"> Goal: {scenario.goal === 'win' ? 'win' : 'hold the draw'}.</span>
@@ -197,7 +296,10 @@ export function PlayRoom() {
                   <>
                     <button
                       className="btn"
-                      onClick={() => void s.askHint()}
+                      onClick={() => {
+                        setView(null);
+                        void s.askHint();
+                      }}
                       disabled={turn !== color || s.busyHint || (s.hint?.level ?? 0) >= 3 || !!s.intervention}
                     >
                       <Lightbulb size={16} /> {s.hint ? 'More help' : 'Hint'}
@@ -230,7 +332,12 @@ export function PlayRoom() {
               </div>
             </>
           )}
-          <MoveList moves={moves} ply={moves.length} startsBlack={scenario?.fen.split(' ')[1] === 'b'} />
+          <MoveList
+            moves={moves}
+            ply={shown}
+            onSelect={go}
+            startsBlack={scenario?.fen.split(' ')[1] === 'b'}
+          />
           {guided && assistance.hints + assistance.takebacks + assistance.interventions > 0 && (
             <p className="small dim">
               Help used: {assistance.hints} hints, {assistance.takebacks} takebacks,{' '}

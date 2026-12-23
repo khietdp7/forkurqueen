@@ -191,6 +191,24 @@ export function material(board: Board): Record<Color, number> {
   return m;
 }
 
+/** Pieces taken so far, keyed by the colour that lost them, most valuable first. Boards run from first to last. */
+export function capturedPieces(boards: Board[]): Record<Color, PieceType[]> {
+  const lost: Record<Color, PieceType[]> = { w: [], b: [] };
+  const count = (b: Board, c: Color, t: PieceType) => b.filter((p) => p?.color === c && p.type === t).length;
+  for (let i = 1; i < boards.length; i++) {
+    const [prev, next] = [boards[i - 1]!, boards[i]!];
+    for (const c of ['w', 'b'] as const) {
+      // A side that lost no piece at all only moved or promoted.
+      if (next.filter((p) => p?.color === c).length === prev.filter((p) => p?.color === c).length) continue;
+      const type = (['q', 'r', 'b', 'n', 'p'] as const).find((t) => count(next, c, t) < count(prev, c, t));
+      if (type) lost[c].push(type);
+    }
+  }
+  const order = 'qrbnp';
+  for (const c of ['w', 'b'] as const) lost[c].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return lost;
+}
+
 export interface LineRelation {
   attacker: number;
   front: number;
