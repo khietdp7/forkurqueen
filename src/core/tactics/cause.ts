@@ -1,6 +1,16 @@
 import { Chess } from 'chess.js';
 import type { Color, MoveCause, Score, TacticalEvent } from '@/types';
-import { hangingPieces, material, other, parseBoard, see, toIndex, toName, turnOf } from '../chess/board';
+import {
+  hangingPieces,
+  material,
+  other,
+  parseBoard,
+  see,
+  seeCapture,
+  toIndex,
+  toName,
+  turnOf,
+} from '../chess/board';
 import { lineToSan, playUci } from '../chess/game';
 import { mateFor } from '../engine/score';
 import { detectMotifs } from './motifs';
@@ -110,15 +120,29 @@ export function findCause(x: CauseInput): MoveCause {
   const swing = bestNet - playedNet;
   const r = x.replyLine[0];
 
-  // Putting a safe piece where it can simply be taken needs no comparison: the better line may be
-  // cut off mid-exchange, and its material count then says nothing about this move.
-  const gaveAway =
-    !!r &&
-    !m.captured &&
-    r.slice(2, 4) === m.to &&
-    see(afterBoard, toIndex(m.to), other(mover)) >= 1 &&
-    !hangingPieces(board, mover).some((h) => h.square === toIndex(m.from));
-  if (playedNet <= -1 && (swing >= 1 || gaveAway) && r) {
+  // Putting a safe piece where it can simply be taken needs no comparison with the better line, which may
+  // be cut off mid-exchange. The engine may also take it a move later, so look at the capture itself.
+  const safeBefore = !hangingPieces(board, mover).some((h) => h.square === toIndex(m.from));
+  if (playedNet <= -1 && !m.captured && safeBefore) {
+    const square = toIndex(m.to);
+    const wins = c
+      .moves({ verbose: true })
+      .filter((o) => o.to === m.to && o.captured)
+      .map((o) => ({ o, gain: seeCapture(afterBoard, toIndex(o.from), square) }))
+      .sort((p, q) => q.gain - p.gain);
+    const taken = wins.find((w) => w.o.from + w.o.to === r?.slice(0, 4)) ?? wins[0];
+    const immediate = taken && taken.o.from + taken.o.to === r?.slice(0, 4);
+    if (taken && taken.gain >= (immediate ? 1 : 3))
+      return {
+        kind: 'moved-into-capture',
+        motif: 'hanging',
+        squares: [m.to, taken.o.from],
+        piece: afterBoard[square]!.type,
+        material: immediate ? -playedNet : taken.gain,
+        line: immediate ? reply : [taken.o.san],
+      };
+  }
+  if (playedNet <= -1 && swing >= 1 && r) {
     const to = toIndex(r.slice(2, 4));
     const victim = afterBoard[to];
     const lost = -playedNet;

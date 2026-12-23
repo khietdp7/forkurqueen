@@ -71,6 +71,8 @@ interface SessionState {
   /** Timestamp when the running clock started, or 0 when stopped. */
   runningSince: number;
   thinking: boolean;
+  /** Moves to play as soon as it is the user's turn, oldest first. */
+  premoves: string[];
   end: GameEnd | null;
   saved: string | null;
   error: string | null;
@@ -80,6 +82,8 @@ interface SessionState {
   start(c: SessionConfig): Promise<void>;
   restore(): Promise<boolean>;
   userMove(uci: string): void;
+  premove(uci: string): void;
+  cancelPremoves(): void;
   resign(): void;
   offerDraw(): Promise<void>;
   abandon(): Promise<void>;
@@ -130,7 +134,7 @@ export const useSession = create<SessionState>((set, get) => {
     const l = get().live;
     if (!l || get().end) return;
     ctl?.abort();
-    set({ end, runningSince: 0, thinking: false, hint: null, intervention: null });
+    set({ end, runningSince: 0, thinking: false, premoves: [], hint: null, intervention: null });
     cue('end');
     const c = l.config;
     const me = { name: c.playerName, elo: c.playerElo };
@@ -242,14 +246,26 @@ export const useSession = create<SessionState>((set, get) => {
       if (mine.signal.aborted || get().live?.id !== l.id) return;
       set({ thinking: false });
       push(r.uci, side);
+      playPremove();
     } catch (e) {
       if (isAbort(e)) return;
       set({
         thinking: false,
+        premoves: [],
         runningSince: 0,
         error: 'The engine stopped responding. Your game is safe: try again to continue.',
       });
     }
+  };
+
+  /** Plays the oldest premove if the opponent's move left it legal. Otherwise the whole plan is dropped. */
+  const playPremove = () => {
+    const { premoves, end, live } = get();
+    const [first, ...rest] = premoves;
+    if (!first || end || !live) return;
+    const legal = !!playUci(chessOf(live), first);
+    set({ premoves: legal ? rest : [] });
+    if (legal) get().userMove(first);
   };
 
   /** Guided games: compare the move just played with the best one and speak up if it mattered. */
@@ -277,7 +293,10 @@ export const useSession = create<SessionState>((set, get) => {
         scoreBefore: before.lines[0]!.score,
         scoreAfter: after.lines[0]!.score,
       });
-      const reply = lineToSan(played.fenAfter, after.lines[0]!.moves, 1)[0];
+      const reply =
+        cause.kind === 'moved-into-capture'
+          ? cause.line[0]
+          : lineToSan(played.fenAfter, after.lines[0]!.moves, 1)[0];
       const text =
         cause.kind === 'missed-win' || cause.kind === 'missed-mate'
           ? `There was something better than ${played.san}: ${cause.motif === 'hanging' ? 'a piece was there for the taking' : cause.kind === 'missed-mate' ? 'a forced mate' : `a ${MOTIF_INFO[cause.motif ?? 'fork'].name}`}. Want another look?`
@@ -286,6 +305,7 @@ export const useSession = create<SessionState>((set, get) => {
             : `Careful: after ${played.san}, your opponent has ${reply}. Do you see what it does?`;
       set({
         thinking: false,
+        premoves: [],
         runningSince: 0,
         intervention: {
           ply: n,
@@ -307,6 +327,7 @@ export const useSession = create<SessionState>((set, get) => {
   const blank = {
     runningSince: 0,
     thinking: false,
+    premoves: [],
     end: null,
     saved: null,
     error: null,
@@ -358,6 +379,15 @@ export const useSession = create<SessionState>((set, get) => {
       void review(next).then((stop) => {
         if (!stop) void opponentTurn();
       });
+    },
+    premove(uci) {
+      const s = get();
+      if (!s.live || s.end || s.error || s.intervention || s.fen.split(' ')[1] === s.live.config.color)
+        return;
+      set({ premoves: [...s.premoves, uci] });
+    },
+    cancelPremoves() {
+      if (get().premoves.length) set({ premoves: [] });
     },
     resign() {
       const c = get().live?.config.color;
@@ -412,6 +442,7 @@ export const useSession = create<SessionState>((set, get) => {
         live,
         fen: live.moves.at(-1)?.fenAfter ?? START_FEN,
         thinking: false,
+        premoves: [],
         intervention: null,
         hint: null,
         runningSince: l.config.timeControl.baseMs !== null ? Date.now() : 0,

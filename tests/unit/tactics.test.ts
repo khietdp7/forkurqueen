@@ -107,6 +107,23 @@ describe('causes', () => {
     });
     expect(c).toMatchObject({ kind: 'moved-into-capture', piece: 'q', material: 6 });
   });
+  it('names the capture even when the engine prefers to take a move later', () => {
+    const g = gameFrom('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6 Bg5 h6 Bh4 g5 Bg3 Qe7 Nc3');
+    const c = findCause({
+      fen: g.moves.at(-1)!.fenAfter,
+      played: 'e7e6',
+      bestLine: ['c8g4', 'h2h3', 'g4f3', 'd1f3'],
+      replyLine: ['b2b4', 'e6c4', 'd3c4', 'c6b4'],
+      scoreBefore: cp(0),
+      scoreAfter: cp(600),
+    });
+    expect(c).toMatchObject({
+      kind: 'moved-into-capture',
+      piece: 'q',
+      squares: ['e6', 'c4'],
+      line: ['Bxe6'],
+    });
+  });
   it('recognises an ignored threat', () => {
     const fen = '4k3/8/8/8/3p4/2N5/8/4K3 w - - 0 1';
     const c = findCause({

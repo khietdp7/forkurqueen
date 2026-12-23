@@ -1,8 +1,9 @@
 import { Chess, type Square } from 'chess.js';
 import { type KeyboardEvent, type PointerEvent, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/app/store';
-import { parseBoard, PIECE_NAME, toIndex, toName } from '@/core/chess/board';
+import { type Board as Squares, parseBoard, PIECE_NAME, toIndex, toName } from '@/core/chess/board';
 import { CLASS_INFO } from '@/core/coaching/coach';
+import { applyPremoves, castleProblem, castleRook, kingOntoRook, premoveTargets } from '@/core/chess/premove';
 import type { Color, MoveClass, PieceType } from '@/types';
 
 export interface Arrow {
@@ -16,6 +17,10 @@ export interface BoardProps {
   /** Side the user may move; null for a display board. */
   movable?: Color | 'both' | null;
   onMove?: (uci: string, san: string) => void;
+  /** Moves queued for when it is the player's turn. With onPremove, the waiting side can add to them. */
+  premoves?: string[];
+  onPremove?: (uci: string) => void;
+  onCancelPremoves?: () => void;
   /** Square-picking mode (e.g. "click the threatened piece"). */
   onPick?: (square: string) => void;
   lastMove?: string | null;
@@ -32,10 +37,10 @@ interface Placed {
   sq: number;
 }
 let nextId = 1;
+const NONE: string[] = [];
 
 /** Reuses piece identities between positions so pieces glide instead of blinking. */
-function reconcile(prev: Placed[], fen: string): Placed[] {
-  const board = parseBoard(fen);
+function reconcile(prev: Placed[], board: Squares): Placed[] {
   const left = [...prev];
   const out: Placed[] = [];
   const todo: number[] = [];
@@ -63,6 +68,9 @@ export function Board({
   orientation = 'w',
   movable = null,
   onMove,
+  premoves = NONE,
+  onPremove,
+  onCancelPremoves,
   onPick,
   lastMove,
   arrows = [],
@@ -72,25 +80,37 @@ export function Board({
 }: BoardProps) {
   const settings = useApp((s) => s.settings);
   const ref = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState(() => ({ fen, pieces: reconcile([], fen) }));
-  if (state.fen !== fen) setState({ fen, pieces: reconcile(state.pieces, fen) });
-  const [selected, setSelected] = useState<{ sq: number; fen: string } | null>(null);
+  const board = useMemo(() => applyPremoves(parseBoard(fen), premoves), [fen, premoves]);
+  const [state, setState] = useState(() => ({ board, pieces: reconcile([], board) }));
+  if (state.board !== board) setState({ board, pieces: reconcile(state.pieces, board) });
+  const [selected, setSelected] = useState<{ sq: number; fen: string; early: boolean } | null>(null);
   const [drag, setDrag] = useState<{ sq: number; x: number; y: number } | null>(null);
-  const [promo, setPromo] = useState<{ from: string; to: string; fen: string } | null>(null);
+  const [promo, setPromo] = useState<{ from: string; to: string; color: Color; early: boolean } | null>(null);
   const [focus, setFocus] = useState(orientation === 'w' ? 12 : 52);
   const wasSelected = useRef(false);
 
   const chess = useMemo(() => new Chess(fen), [fen]);
   const turn = chess.turn();
   const canMove = !!onMove && (movable === 'both' || movable === turn);
-  const sel = selected && selected.fen === fen && canMove ? selected.sq : null;
-  const board = useMemo(() => parseBoard(fen), [fen]);
-  const targets = useMemo(
-    () => (sel === null ? [] : chess.moves({ square: toName(sel) as Square, verbose: true })),
-    [chess, sel],
-  );
+  // While waiting, the player's side can be moved ahead of time.
+  const early = !!onPremove && !canMove && movable !== null && movable !== 'both' && movable !== turn;
+  const active = canMove ? turn : early ? movable : null;
+  const own = (sq: number) => active !== null && board[sq]?.color === active;
+  // A piece picked up while waiting stays picked when the opponent's move arrives.
+  const sel = selected && (selected.fen === fen || selected.early) && own(selected.sq) ? selected.sq : null;
+  const targets = useMemo(() => {
+    const to = new Set<number>();
+    if (sel === null) return to;
+    if (early) premoveTargets(board, fen, sel).forEach((t) => to.add(t));
+    else chess.moves({ square: toName(sel) as Square, verbose: true }).forEach((m) => to.add(toIndex(m.to)));
+    // The rook's own square works for castling too.
+    for (const t of [...to]) {
+      const rook = castleRook(board, sel, t);
+      if (rook) to.add(rook.from);
+    }
+    return to;
+  }, [board, chess, early, fen, sel]);
   const checked = chess.inCheck() ? board.findIndex((p) => p?.type === 'k' && p.color === turn) : -1;
-  const own = (sq: number) => canMove && board[sq]?.color === turn;
 
   const view = (sq: number): [number, number] => {
     const f = sq & 7;
@@ -99,21 +119,41 @@ export function Board({
   };
   const fromView = (x: number, y: number) => (orientation === 'w' ? (7 - y) * 8 + x : y * 8 + (7 - x));
 
-  const attempt = (from: number, to: number): boolean => {
+  const attempt = (from: number, drop: number): boolean => {
+    const to = kingOntoRook(board, from, drop) ?? drop;
+    const uci = toName(from) + toName(to);
+    if (early) {
+      if (!premoveTargets(board, fen, from).includes(to)) return false;
+      setSelected(null);
+      if (board[from]?.type === 'p' && (to >> 3 === 0 || to >> 3 === 7))
+        setPromo({ from: toName(from), to: toName(to), color: active!, early });
+      else onPremove!(uci);
+      return true;
+    }
     const options = chess
       .moves({ square: toName(from) as Square, verbose: true })
       .filter((m) => m.to === toName(to));
     if (!options.length) return false;
     setSelected(null);
-    if (options[0]!.promotion) setPromo({ from: toName(from), to: toName(to), fen });
-    else onMove?.(toName(from) + toName(to), options[0]!.san);
+    if (options[0]!.promotion) setPromo({ from: toName(from), to: toName(to), color: turn, early });
+    else onMove?.(uci, options[0]!.san);
     return true;
   };
+  const explainCastle = (from: number, to: number) => {
+    const why = canMove ? castleProblem(board, fen, from, to) : null;
+    if (why) useApp.getState().notify(why);
+  };
+  /** Clicking another of your pieces selects it, except the rook you can castle with. */
+  const switches = (sq: number) =>
+    own(sq) && !(sel !== null && targets.has(sq) && kingOntoRook(board, sel, sq) !== null);
   const activate = (sq: number) => {
     if (onPick) return onPick(toName(sq));
-    if (!canMove) return;
-    if (sel !== null && sel !== sq && attempt(sel, sq)) return;
-    setSelected(own(sq) && sel !== sq ? { sq, fen } : null);
+    if (active === null) return;
+    if (switches(sq)) return setSelected(sel !== sq ? { sq, fen, early } : null);
+    if (sel !== null && attempt(sel, sq)) return;
+    if (sel !== null) explainCastle(sel, sq);
+    else if (premoves.length) onCancelPremoves?.();
+    setSelected(null);
   };
 
   const at = (e: PointerEvent) => {
@@ -124,14 +164,14 @@ export function Board({
     return { x, y, sq: inside ? fromView(Math.floor(x * 8), Math.floor(y * 8)) : -1 };
   };
   const down = (e: PointerEvent) => {
-    if (e.button !== 0 || promo || (!canMove && !onPick)) return;
+    if (e.button !== 0 || promo || (active === null && !onPick)) return;
     const p = at(e);
     if (p.sq < 0) return;
     setFocus(p.sq);
     if (onPick) return onPick(toName(p.sq));
     wasSelected.current = sel === p.sq;
-    if (own(p.sq)) {
-      setSelected({ sq: p.sq, fen });
+    if (switches(p.sq)) {
+      setSelected({ sq: p.sq, fen, early });
       setDrag({ sq: p.sq, x: p.x, y: p.y });
       ref.current!.setPointerCapture(e.pointerId);
     } else activate(p.sq);
@@ -142,7 +182,7 @@ export function Board({
     setDrag(null);
     if (p.sq === drag.sq) {
       if (wasSelected.current) setSelected(null);
-    } else if (p.sq >= 0) attempt(drag.sq, p.sq);
+    } else if (p.sq >= 0 && own(drag.sq) && !attempt(drag.sq, p.sq)) explainCastle(drag.sq, p.sq);
   };
   const key = (e: KeyboardEvent) => {
     const [x, y] = view(focus);
@@ -155,13 +195,17 @@ export function Board({
       const sq = fromView(nx, ny);
       setFocus(sq);
       ref.current?.querySelector<HTMLElement>(`[data-sq="${toName(sq)}"]`)?.focus();
-    } else if (e.key === 'Escape') setSelected(null);
+    } else if (e.key === 'Escape') {
+      setSelected(null);
+      onCancelPremoves?.();
+    }
   };
 
-  const interactive = canMove || !!onPick;
+  const interactive = active !== null || !!onPick;
+  const queued = new Set(premoves.flatMap((u) => [u.slice(0, 2), u.slice(2, 4)]));
   const describe = (sq: number) => {
     const p = board[sq];
-    return `${toName(sq)}${p ? `, ${p.color === 'w' ? 'white' : 'black'} ${PIECE_NAME[p.type]}` : ''}${targets.some((t) => t.to === toName(sq)) ? ', legal move' : ''}`;
+    return `${toName(sq)}${p ? `, ${p.color === 'w' ? 'white' : 'black'} ${PIECE_NAME[p.type]}` : ''}${targets.has(sq) ? (early ? ', premove here' : ', legal move') : ''}${queued.has(toName(sq)) ? ', premove' : ''}`;
   };
   const centre = (n: string): [number, number] => {
     const [x, y] = view(toIndex(n));
@@ -179,6 +223,12 @@ export function Board({
       onPointerMove={(e) => drag && setDrag({ ...drag, ...at(e), sq: drag.sq })}
       onPointerUp={up}
       onPointerCancel={() => setDrag(null)}
+      onContextMenu={(e) => {
+        if (!onPremove) return;
+        e.preventDefault();
+        setSelected(null);
+        onCancelPremoves?.();
+      }}
       onKeyDown={interactive ? key : undefined}
       style={{ containerType: 'inline-size' }}
     >
@@ -186,7 +236,7 @@ export function Board({
         {Array.from({ length: 64 }, (_, i) => {
           const sq = fromView(i & 7, i >> 3);
           const name = toName(sq);
-          const t = targets.find((m) => m.to === name);
+          const t = targets.has(sq);
           const cls = [
             'sq',
             ((sq & 7) + (sq >> 3)) % 2 === 0 ? 'dark' : '',
@@ -196,7 +246,8 @@ export function Board({
             marks[name] ? `mark-${marks[name]}` : '',
             sel === sq ? 'selected' : '',
             t ? 'target' : '',
-            t?.captured ? 'take' : '',
+            queued.has(name) ? 'premove' : '',
+            t && board[sq] ? 'take' : '',
           ].join(' ');
           const coords = settings.coordinates && (
             <>
@@ -296,7 +347,7 @@ export function Board({
             </span>
           );
         })()}
-      {promo && promo.fen === fen && (
+      {promo && active === promo.color && board[toIndex(promo.from)]?.type === 'p' && (
         <div
           className="promo"
           role="dialog"
@@ -311,14 +362,17 @@ export function Board({
                 type="button"
                 autoFocus={i === 0}
                 aria-label={PIECE_NAME[t]}
-                style={{ backgroundImage: pieceUrl(settings.pieces, turn, t) }}
+                style={{ backgroundImage: pieceUrl(settings.pieces, promo.color, t) }}
                 onKeyDown={(e) => e.key === 'Escape' && setPromo(null)}
                 onClick={() => {
                   setPromo(null);
+                  const uci = promo.from + promo.to + t;
+                  // The opponent may have moved while the choice was open.
+                  if (early) return onPremove!(uci);
                   const m = chess
                     .moves({ verbose: true })
-                    .find((x) => x.from === promo.from && x.to === promo.to && x.promotion === t)!;
-                  onMove?.(promo.from + promo.to + t, m.san);
+                    .find((x) => x.from === promo.from && x.to === promo.to && x.promotion === t);
+                  if (m) onMove?.(uci, m.san);
                 }}
               />
             ))}
