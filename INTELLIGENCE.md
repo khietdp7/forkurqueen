@@ -91,7 +91,7 @@ Self-play results behind the table (`npm run calibrate`, target gap 300):
 | 1500 v 1200 | 31 / 36 | 317 |
 | 1800 v 1500 | 28.5 / 36 | 232 |
 | 2100 v 1800 | 32 / 36 | 361 |
-| 2400 v 2100 | not re-measured after the last change | |
+| 2400 v 2100 | 29.5 / 36 | 263 |
 
 With 36 games a pair, each gap can easily be off by 100 or more. Against Stockfish limited with `UCI_Elo` at 60 ms a move, the 1500 setting scored 12 / 20 against 1500 and the 1900 setting 17 / 20 against 1900, so upper settings may play stronger than their label on that scale. None of this is calibrated against people, which is why the app says "about".
 
