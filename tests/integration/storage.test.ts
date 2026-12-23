@@ -175,16 +175,15 @@ describe('Chess.com client', () => {
     expect((await c.player('me')).username).toBe('me');
     expect(n).toBe(3);
   });
-  it('uses conditional requests', async () => {
-    const seen: (string | undefined)[] = [];
+  it('sends no custom headers, which Chess.com refuses from browsers', async () => {
+    const seen: (RequestInit | undefined)[] = [];
     const c = createClient(async (_u, i) => {
-      const tag = (i?.headers as Record<string, string>)['If-None-Match'];
-      seen.push(tag);
-      return tag ? reply(null, 304) : reply({ username: 'me' }, 200, { etag: '"v1"' });
+      seen.push(i);
+      return reply({ username: 'me' }, 200, { etag: '"v1"' });
     });
     await c.player('me');
-    expect((await c.player('me')).username).toBe('me');
-    expect(seen).toEqual([undefined, '"v1"']);
+    await c.player('me');
+    expect(seen.map((i) => i?.headers)).toEqual([undefined, undefined]);
   });
   it('explains failures plainly', async () => {
     await expect(createClient(async () => reply({}, 404)).player('zz')).rejects.toMatchObject({

@@ -86,8 +86,9 @@ export const useApp = create<AppState>((set, get) => ({
     void db.kv.put({ key: 'settings', value: settings });
   },
   async useProfile(id) {
-    set({ profileId: id });
+    // Save first: anything after the switch would race with what the user clicks next.
     await db.kv.put({ key: 'activeProfile', value: id });
+    set({ profileId: id });
   },
   notify(text) {
     const id = Date.now() + Math.random();

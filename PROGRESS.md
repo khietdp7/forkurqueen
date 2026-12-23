@@ -18,7 +18,8 @@ Milestones 0 to 6 are built. Read [ROADMAP.md](ROADMAP.md) for what is left.
 
 ## Known limits
 
-LIVE_PLACEHOLDER
+- Chess.com import is only partly checked live. Player, ratings and month list were read from the real API with the app's client. Monthly games answered 403 from the cloud machine (bot protection), so that step is tested with recorded-shape data only. Try it once from a normal browser.
+- Never add request headers to the Chess.com client: its CORS rules allow none.
 - Not tested in Safari or Firefox, or with a screen reader.
 - Opponent strengths come from self-play and Stockfish anchors, not from people.
 - Puzzle difficulty is estimated. Few original puzzles exist for king safety, openings and calculation.

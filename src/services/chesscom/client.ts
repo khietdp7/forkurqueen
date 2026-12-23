@@ -1,12 +1,12 @@
 /**
  * Chess.com Published Data API: public, read-only, completed games only.
- * Requests are strictly serial, conditional where possible, and never polled.
+ * Requests are strictly serial and never polled. Caching is left to the browser's HTTP cache:
+ * the API's CORS rules reject custom headers, so setting If-None-Match here would break every repeat request.
  * https://www.chess.com/news/view/published-data-api
  */
 import { z } from 'zod';
 import type { Game, PlayerProfile, TimeClass } from '@/types';
 import { parseGame } from '../importer/pgn';
-import { db } from '../storage/db';
 
 const BASE = 'https://api.chess.com/pub';
 
@@ -63,25 +63,14 @@ const sleep = (ms: number, signal?: AbortSignal) =>
     });
   });
 
-interface Cached {
-  etag?: string;
-  modified?: string;
-  body: unknown;
-}
-
 let chain: Promise<unknown> = Promise.resolve();
 
 export function createClient(fetcher: Fetcher = (...a) => fetch(...a), backoffMs = 1500) {
   async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
-    const key = `chesscom:${path}`;
-    const cached = (await db.kv.get(key))?.value as Cached | undefined;
-    const headers: Record<string, string> = {};
-    if (cached?.etag) headers['If-None-Match'] = cached.etag;
-    else if (cached?.modified) headers['If-Modified-Since'] = cached.modified;
     for (let attempt = 0; ; attempt++) {
       let res: Response;
       try {
-        res = await fetcher(BASE + path, { headers, signal, credentials: 'omit' });
+        res = await fetcher(BASE + path, { signal, credentials: 'omit' });
       } catch {
         if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
         if (attempt < 2) {
@@ -94,8 +83,7 @@ export function createClient(fetcher: Fetcher = (...a) => fetch(...a), backoffMs
         );
       }
       let body: unknown;
-      if (res.status === 304 && cached) body = cached.body;
-      else if (res.status === 404 || res.status === 410)
+      if (res.status === 404 || res.status === 410)
         throw new ChesscomError('Chess.com has no public player with that username.', 'not-found');
       else if (res.status === 429 || res.status >= 500) {
         if (attempt < 3) {
@@ -109,19 +97,14 @@ export function createClient(fetcher: Fetcher = (...a) => fetch(...a), backoffMs
             : 'Chess.com is having trouble right now. Try again later.',
           res.status === 429 ? 'rate-limit' : 'server',
         );
-      } else if (!res.ok) throw new ChesscomError(`Chess.com refused the request (${res.status}).`, 'server');
+      } else if (!res.ok)
+        throw new ChesscomError(
+          `Chess.com refused the request (${res.status}). You can import a PGN file instead.`,
+          'server',
+        );
       else body = await res.json().catch(() => undefined);
       const parsed = schema.safeParse(body);
       if (!parsed.success) throw new ChesscomError('Chess.com sent data in an unexpected format.', 'format');
-      if (res.status !== 304)
-        await db.kv.put({
-          key,
-          value: {
-            etag: res.headers.get('etag') ?? undefined,
-            modified: res.headers.get('last-modified') ?? undefined,
-            body,
-          } satisfies Cached,
-        });
       return parsed.data;
     }
   }
