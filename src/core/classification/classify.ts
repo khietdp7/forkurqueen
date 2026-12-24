@@ -1,7 +1,7 @@
 import type { MoveClass } from '@/types';
 
 /** Bump when any analytical rule changes; older analyses are then offered for reprocessing. */
-export const ANALYSIS_VERSION = 2;
+export const ANALYSIS_VERSION = 3;
 
 export const THRESHOLDS = {
   best: 0.005,

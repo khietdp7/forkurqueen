@@ -8,11 +8,19 @@ Stockfish 19 lite (single-threaded WASM) in a worker. Scores are stored from Whi
 
 | Preset | Nodes per position | Lines | Verification |
 | --- | --- | --- | --- |
-| Quick | 25,000 | 2 | 4× |
-| Standard | 100,000 | 2 | 4× |
-| Deep | 400,000 | 3 | 3× |
+| Quick | 40,000 | 2 | 4× |
+| Standard | 250,000 | 3 | 4× |
+| Deep | 1,000,000 | 3 | 3× |
 
-Presets live in `core/analysis/pipeline.ts`, and the performance setting scales them. Free analysis also has an expert mode with a budget the user sets. A move is searched again at the verification budget when it loses at least 0.08 or the best move leads by at least 0.12. Node budgets make results repeatable; a different budget can still give a different answer.
+Presets live in `core/analysis/pipeline.ts`, and the performance setting scales them. Free analysis also has an expert mode with a budget the user sets. A move is searched again at the verification budget when it loses at least 0.04 or the best move leads by at least 0.12, so every inaccuracy, mistake and blunder is checked twice. Node budgets make results repeatable; a different budget can still give a different answer.
+
+Reviews run on a pool of engines (`core/engine/pool.ts`): half the processor cores, at most three, or up to six in high performance. Each position is still searched by one engine. With a single engine the budgets are halved. On one 33-ply game, three engines searched 30.0 million positions in the 22.8 seconds one engine needed for 12.0 million with the previous budget.
+
+What-if boards and free analysis judge a move with the same code (`core/analysis/judge.ts`) from one search of 300,000 positions before and after it. Without a second search they never call a move brilliant or great.
+
+## What a move does (`core/tactics/idea.ts`)
+
+Every move gets a reason when a fact supports one, checked in this order: checkmate, stopping a mating threat, captures (exchange result and engine line must agree), promotion, castling, answering check, saving a piece, new threats, check, then development, open files, the centre, active kings, passed pawns and reach. If the move itself shows nothing, the engine's own next move in the line may: "prepares h4, which attacks the bishop". Otherwise the text says there is no single reason.
 
 ## Expected score
 
