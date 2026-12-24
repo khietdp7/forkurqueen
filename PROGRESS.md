@@ -7,7 +7,7 @@ Milestones 0 to 6 are built. Read [ROADMAP.md](ROADMAP.md) for what is left.
 - Import PGN by file or paste, analyse locally with pause, resume and cancel, review with explanations and retries.
 - Reviews explain every move, good or bad, with a what-if board: the better line, what goes wrong, or a move of your own, judged on the spot.
 - Sparring: random, five-game diagnostic, target a weakness, guided, and scenario positions.
-- In sparring games: premoves, captured pieces with the points lead, and stepping back through earlier moves.
+- In sparring games: premoves, captured pieces with the points lead, stepping back through earlier moves, flipping the board, and a rematch with colours swapped. Reviews show captured pieces too.
 - Chess DNA with evidence per skill, training sessions, spaced repetition, puzzles, threat vision, calculation trainer.
 - Openings (explorer, repertoire, doctor), endgames against the engine, academy, collection, free analysis.
 - Multiple local profiles, backup and restore, PGN export, themes, board and piece choices, performance modes.

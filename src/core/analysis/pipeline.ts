@@ -20,7 +20,7 @@ import { enginePositionAt } from '../engine/position';
 import { compare, judgeMove } from './judge';
 
 export const PRESETS: Record<AnalysisPreset, { nodes: number; multipv: number; verifyFactor: number }> = {
-  quick: { nodes: 40_000, multipv: 2, verifyFactor: 4 },
+  quick: { nodes: 40_000, multipv: 2, verifyFactor: 2 },
   standard: { nodes: 250_000, multipv: 3, verifyFactor: 4 },
   deep: { nodes: 1_000_000, multipv: 3, verifyFactor: 3 },
 };

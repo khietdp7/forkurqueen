@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Flag,
+  FlipVertical2,
   Handshake,
   Lightbulb,
   Undo2,
@@ -18,8 +19,11 @@ import { Modal, MoveList, Page } from '@/components/ui';
 import { capturedPieces, material, parseBoard } from '@/core/chess/board';
 import { START_FEN } from '@/core/chess/game';
 import { ARCHETYPES } from '@/core/opponents/archetypes';
+import { useRating } from '@/hooks/data';
 import type { Color } from '@/types';
-import { remaining, useSession } from './session';
+import { randomSeed } from '@/utils/rng';
+import { rematchOf } from './rematch';
+import { remaining, type SessionConfig, useSession } from './session';
 
 const clock = (ms: number) => {
   const s = Math.ceil(ms / 1000);
@@ -32,6 +36,8 @@ export function PlayRoom() {
   const [checked, setChecked] = useState(false);
   const [, tick] = useState(0);
   const [resigning, setResigning] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+  const rating = useRating();
   const autoAnalyze = useApp((a) => a.settings.autoAnalyze);
   const { restore, checkFlag } = s;
   useEffect(() => {
@@ -63,13 +69,14 @@ export function PlayRoom() {
       const to = { ArrowLeft: shown - 1, ArrowRight: shown + 1, Home: 0, End: count }[e.key];
       const el = e.target instanceof Element ? e.target : null;
       if (
-        to === undefined ||
+        (to === undefined && e.key !== 'f') ||
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
         el?.closest('input, textarea, select, dialog, [role=dialog]')
       )
         return;
+      if (to === undefined) return setFlipped((f) => !f);
       // Keyboard players use the arrows to move between squares.
       if (byKeyboard.current && el?.closest('[role=grid]')) return;
       e.preventDefault();
@@ -127,31 +134,49 @@ export function PlayRoom() {
     );
   };
 
+  const theirPlate = (
+    <div className="plate">
+      <Avatar seed={opponent.avatarSeed} name={opponent.name} />
+      <div>
+        <strong>{opponent.name}</strong>
+        <div className="small dim num">
+          {reveal
+            ? `${ARCHETYPES[opponent.archetype].name}, about ${opponent.elo}`
+            : 'Strength and style hidden'}
+        </div>
+      </div>
+      <Captured pieces={taken[color]} color={color} lead={points[them] - points[color]} />
+      {s.thinking && !s.end && (
+        <span className="small dim" role="status">
+          Thinking…
+        </span>
+      )}
+      <Clock side={them} />
+    </div>
+  );
+  const myPlate = (
+    <div className="plate">
+      <strong>{config.playerName}</strong>
+      <span className="small dim num">{config.playerElo}</span>
+      <Captured pieces={taken[them]} color={them} lead={points[color] - points[them]} />
+      <Clock side={color} />
+    </div>
+  );
+  /** Starts another game in place, from a fresh view. */
+  const again = (c: SessionConfig) => {
+    setView(null);
+    setFlipped(false);
+    void s.start(c);
+  };
+
   return (
     <Page title={scenario?.title ?? `Playing ${opponent.name}`} bare>
       <div className="play">
         <div className="board-col">
-          <div className="plate">
-            <Avatar seed={opponent.avatarSeed} name={opponent.name} />
-            <div>
-              <strong>{opponent.name}</strong>
-              <div className="small dim num">
-                {reveal
-                  ? `${ARCHETYPES[opponent.archetype].name}, about ${opponent.elo}`
-                  : 'Strength and style hidden'}
-              </div>
-            </div>
-            <Captured pieces={taken[color]} color={color} lead={points[them] - points[color]} />
-            {s.thinking && !s.end && (
-              <span className="small dim" role="status">
-                Thinking…
-              </span>
-            )}
-            <Clock side={them} />
-          </div>
+          {flipped ? myPlate : theirPlate}
           <Board
             fen={past ? (moves[shown - 1]?.fenAfter ?? initialFen) : s.fen}
-            orientation={color}
+            orientation={flipped ? them : color}
             movable={
               past || s.end || s.intervention || s.error || (s.thinking && turn === color) ? null : color
             }
@@ -163,18 +188,13 @@ export function PlayRoom() {
             marks={marks}
             arrows={arrows}
           />
-          <div className="plate">
-            <strong>{config.playerName}</strong>
-            <span className="small dim num">{config.playerElo}</span>
-            <Captured pieces={taken[them]} color={them} lead={points[color] - points[them]} />
-            <Clock side={color} />
-          </div>
+          {flipped ? theirPlate : myPlate}
         </div>
         <div className="side stack" style={{ '--gap': '1.25rem' } as React.CSSProperties}>
           <div
             className="row"
             role="group"
-            aria-label="Look back through the game"
+            aria-label="Board controls"
             style={{ '--gap': '0.375rem' } as React.CSSProperties}
           >
             <button className="btn icon" onClick={() => go(0)} disabled={shown === 0} aria-label="First move">
@@ -204,6 +224,15 @@ export function PlayRoom() {
             >
               <ChevronLast size={18} />
             </button>
+            <button
+              className="btn icon ghost"
+              style={{ marginLeft: 'auto' }}
+              onClick={() => setFlipped(!flipped)}
+              aria-label="Flip board"
+              title="Flip board (F)"
+            >
+              <FlipVertical2 size={18} />
+            </button>
           </div>
           {s.end ? (
             <div className="panel stack" role="status">
@@ -212,7 +241,8 @@ export function PlayRoom() {
                 <div>
                   <h2>{won === null ? 'Draw' : won ? 'You won' : 'You lost'}</h2>
                   <p className="dim">
-                    By {s.end.reason}, after {Math.ceil(moves.length / 2)} moves.
+                    By {s.end.reason}, after {Math.ceil(moves.length / 2)}{' '}
+                    {moves.length > 2 ? 'moves' : 'move'}.
                   </p>
                 </div>
               </div>
@@ -238,13 +268,23 @@ export function PlayRoom() {
                   </Link>
                 )}
                 {scenario ? (
-                  <button className="btn" onClick={() => void s.start(config)}>
+                  <button className="btn" onClick={() => again(config)}>
                     Play it again
                   </button>
                 ) : (
-                  <Link className="btn" to="/sparring">
-                    New opponent
-                  </Link>
+                  <>
+                    <button
+                      className="btn"
+                      onClick={() =>
+                        again(rematchOf(config, randomSeed(), rating?.rating ?? config.playerElo))
+                      }
+                    >
+                      Rematch as {them === 'w' ? 'White' : 'Black'}
+                    </button>
+                    <Link className="btn" to="/sparring">
+                      New opponent
+                    </Link>
+                  </>
                 )}
               </div>
               {!s.saved && <p className="dim small">Too short to keep.</p>}

@@ -567,10 +567,10 @@ main {
 .sq.own {
   cursor: grab;
 }
+/* No z-index here: a raised square would cover the piece standing on it. */
 .sq:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: -3px;
-  z-index: 1;
 }
 .sq::before {
   content: '';

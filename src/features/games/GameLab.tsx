@@ -19,12 +19,13 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useApp } from '@/app/store';
 import { type Arrow, Board } from '@/components/Board';
 import { EngineLines } from '@/components/EngineLines';
+import { Captured } from '@/components/Captured';
 import { MoveCard } from '@/components/MoveCard';
 import { PositionNotes } from '@/components/PositionNotes';
 import { Solver } from '@/components/Solver';
 import { ago, Choices, download, EvalBar, Modal, MoveList, Page, Timeline } from '@/components/ui';
 import { CLASS_INFO, explainMove, summariseGame } from '@/core/coaching/coach';
-import { turnOf } from '@/core/chess/board';
+import { capturedPieces, material, parseBoard, turnOf } from '@/core/chess/board';
 import { fenAt, moveLabel, opponentOf, playUci, resultFor } from '@/core/chess/game';
 import { ANALYSIS_VERSION, isError, isSerious } from '@/core/classification/classify';
 import { enginePositionAt } from '@/core/engine/position';
@@ -198,6 +199,9 @@ function Lab({
       }
     : { initialFen: game.initialFen, moves: game.moves.slice(0, ply) };
   const fen = fenAt(line, line.moves.length);
+  const boards = [line.initialFen, ...line.moves.map((m) => m.fenAfter)].map(parseBoard);
+  const taken = capturedPieces(boards);
+  const points = material(boards.at(-1)!);
   const live = useLiveEval(enginePositionAt(line, line.moves.length), {
     enabled: (tab === 'deep' || !!branch) && !running,
     multipv: lines,
@@ -297,10 +301,12 @@ function Lab({
   const last = line.moves.at(-1);
   const plate = (c: Color) => {
     const acc = analysis?.accuracy[c];
+    const other: Color = c === 'w' ? 'b' : 'w';
     return (
       <div className="plate">
         <strong>{c === 'w' ? game.white : game.black}</strong>
         <span className="dim num">{c === 'w' ? game.whiteElo : game.blackElo}</span>
+        <Captured pieces={taken[other]} color={other} lead={points[c] - points[other]} />
         {acc != null && (
           <span className="num dim" style={{ marginLeft: 'auto' }}>
             {Math.round(acc)}% accuracy

@@ -8,13 +8,13 @@ Stockfish 19 lite (single-threaded WASM) in a worker. Scores are stored from Whi
 
 | Preset | Nodes per position | Lines | Verification |
 | --- | --- | --- | --- |
-| Quick | 40,000 | 2 | 4× |
+| Quick | 40,000 | 2 | 2× |
 | Standard | 250,000 | 3 | 4× |
 | Deep | 1,000,000 | 3 | 3× |
 
 Presets live in `core/analysis/pipeline.ts`, and the performance setting scales them. Free analysis also has an expert mode with a budget the user sets. A move is searched again at the verification budget when it loses at least 0.04 or the best move leads by at least 0.12, so every inaccuracy, mistake and blunder is checked twice. Node budgets make results repeatable; a different budget can still give a different answer.
 
-Reviews run on a pool of engines (`core/engine/pool.ts`): half the processor cores, at most three, or up to six in high performance. Each position is still searched by one engine. With a single engine the budgets are halved. On one 33-ply game, three engines searched 30.0 million positions in the 22.8 seconds one engine needed for 12.0 million with the previous budget.
+Reviews run on a pool of engines (`core/engine/pool.ts`): half the processor cores, at most three, or up to six in high performance. Each position is still searched by one engine. With a single engine the budgets are halved. On one 33-ply game, three engines searched 30.0 million positions in the 22.8 seconds one engine needed for 12.0 million with the previous budget. Quick reviews double the budget for the second look instead of quadrupling it: on two games (277 plies, three engines) that took 7.8 instead of 12.2 seconds per game and named 46 of the same 50 mistakes, with 5 others.
 
 What-if boards and free analysis judge a move with the same code (`core/analysis/judge.ts`) from one search of 300,000 positions before and after it. Without a second search they never call a move brilliant or great.
 
