@@ -23,10 +23,10 @@ Milestones 0 to 6 are built. Read [ROADMAP.md](ROADMAP.md) for what is left.
 - Never add request headers to the Chess.com client: its CORS rules allow none.
 - Not tested in Safari or Firefox, or with a screen reader.
 - Opponent strengths come from self-play and Stockfish anchors, not from people.
-- Puzzle difficulty is estimated. Few original puzzles exist for king safety, openings and calculation.
+- Puzzle difficulty is estimated. Most calculation puzzles are one move deep, and few puzzles of any kind are hard.
 - Overloading, deflection and zwischenzug are not detected.
 - Most copy is inline, so translation needs an extraction pass.
 
 ## Next task
 
-Check opponent strengths against real players' results, then add calculation and king safety puzzles with `scripts/generate-puzzles.ts`.
+Check opponent strengths against real players' results, then add longer and harder puzzles.

@@ -1,7 +1,7 @@
 /** Every position shipped with the app is checked: legal, and with the promised answer or result. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
-import { playUci, validateFen } from '@/core/chess/game';
+import { phaseOf, playUci, validateFen } from '@/core/chess/game';
 import { turnOf } from '@/core/chess/board';
 import { Engine } from '@/core/engine/engine';
 import { fromFen } from '@/core/engine/position';
@@ -9,6 +9,7 @@ import { expectedScore } from '@/core/engine/score';
 import { ARENAS, ENDGAMES } from '@/data/endgames';
 import { LESSONS, stepFen } from '@/data/lessons';
 import puzzles from '@/data/puzzles.json';
+import { threatsAgainst } from '@/core/tactics/motifs';
 import { nodeTransport } from '../../scripts/node-engine';
 
 let engine: Engine;
@@ -65,6 +66,28 @@ describe('practice positions', () => {
 });
 
 describe('puzzle set', () => {
+  it('labels king safety, opening and calculation puzzles truthfully, with enough of each', () => {
+    const of = (skill: string) => puzzles.filter((p) => p.skill === skill);
+    for (const p of of('king-safety')) {
+      expect(threatsAgainst(p.fen, turnOf(p.fen))[0]?.kind, p.id).toBe('mate');
+      const c = new Chess(p.fen);
+      playUci(c, p.solution[0]!);
+      expect(
+        c.moves().some((san) => san.endsWith('#')),
+        `${p.id} still allows mate`,
+      ).toBe(false);
+    }
+    for (const p of of('opening')) {
+      const [, side, , , , move] = p.fen.split(' ');
+      expect(phaseOf(p.fen, Number(move) * 2 - (side === 'w' ? 1 : 0)), p.id).toBe('opening');
+    }
+    for (const p of of('calculation')) {
+      const m = playUci(new Chess(p.fen), p.solution[0]!)!;
+      expect(m.san, p.id).not.toMatch(/[x+#=]/);
+    }
+    for (const s of ['king-safety', 'opening', 'calculation'])
+      expect(of(s).length, s).toBeGreaterThanOrEqual(20);
+  });
   it('contains only legal, unique, complete puzzles', () => {
     expect(new Set(puzzles.map((p) => p.id)).size).toBe(puzzles.length);
     for (const p of puzzles) {
