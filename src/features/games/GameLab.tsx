@@ -19,18 +19,21 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useApp } from '@/app/store';
 import { type Arrow, Board } from '@/components/Board';
 import { EngineLines } from '@/components/EngineLines';
+import { MoveCard } from '@/components/MoveCard';
 import { PositionNotes } from '@/components/PositionNotes';
 import { Solver } from '@/components/Solver';
 import { ago, Choices, download, EvalBar, Modal, MoveList, Page, Timeline } from '@/components/ui';
-import { CLASS_INFO, explainMove, remark, summariseGame } from '@/core/coaching/coach';
+import { CLASS_INFO, explainMove, summariseGame } from '@/core/coaching/coach';
+import { turnOf } from '@/core/chess/board';
 import { fenAt, moveLabel, opponentOf, playUci, resultFor } from '@/core/chess/game';
-import { ANALYSIS_VERSION, isSerious } from '@/core/classification/classify';
+import { ANALYSIS_VERSION, isError, isSerious } from '@/core/classification/classify';
 import { enginePositionAt } from '@/core/engine/position';
 import { ARCHETYPES } from '@/core/opponents/archetypes';
 import { assess } from '@/core/player-model/assess';
 import { SKILLS } from '@/core/player-model/evidence';
 import { useOwned, useProfile } from '@/hooks/data';
 import { useLiveEval } from '@/hooks/liveEval';
+import { useVerdict } from '@/hooks/verdict';
 import { useSpeech } from '@/hooks/speech';
 import { useQueue } from '@/services/runtime';
 import { db } from '@/services/storage/db';
@@ -51,6 +54,17 @@ import { newId } from '@/utils/rng';
 import { SOURCE_NAME } from './Games';
 
 type Tab = 'summary' | 'moves' | 'deep';
+/** A line beside the game: a prepared one, or whatever the player tries. */
+interface Branch {
+  /** Ply of the game it starts from. */
+  from: number;
+  moves: GameMove[];
+  at: number;
+  title: string;
+  /** Ply to return to. */
+  back: number;
+}
+const WHAT_IF = 'What if';
 
 export function GameLab() {
   const { id = '' } = useParams();
@@ -126,7 +140,7 @@ function Lab({
   const [tab, setTab] = useState<Tab>(initialPly ? 'moves' : 'summary');
   const [ply, setPly] = useState(Math.min(initialPly, game.moves.length));
   const [flip, setFlip] = useState(game.playerColor === 'b');
-  const [branch, setBranch] = useState<{ from: number; moves: GameMove[]; at: number } | null>(null);
+  const [branch, setBranch] = useState<Branch | null>(null);
   const [guess, setGuess] = useState(false);
   const [lines, setLines] = useState(3);
   const [unlimited, setUnlimited] = useState(false);
@@ -140,6 +154,8 @@ function Lab({
     (p: number) => {
       setBranch(null);
       setPly(Math.max(0, Math.min(n, p)));
+      // Reaching a move is a question about that move, so answer it.
+      if (p > 0) setTab((t) => (t === 'summary' ? 'moves' : t));
     },
     [n],
   );
@@ -189,6 +205,8 @@ function Lab({
     infinite: unlimited,
   });
 
+  const verdict = useVerdict(line, !!branch && branch.at > 0);
+
   const current: MoveAnalysis | undefined = !branch && ply > 0 ? analysis?.moves[ply - 1] : undefined;
   const nextMove = !branch ? analysis?.moves[ply] : undefined;
   const scores = running ? queue.scores : (analysis?.scores ?? []);
@@ -219,11 +237,34 @@ function Lab({
     const m = playUci(c, uci);
     if (!m) return;
     if (!branch && game.moves[ply]?.uci === uci) return go(ply + 1);
-    const base = branch ?? { from: ply, moves: [], at: 0 };
+    if (branch?.moves[branch.at]?.uci === uci) return setBranch({ ...branch, at: branch.at + 1 });
+    const base = branch ?? { from: ply, moves: [], at: 0, back: ply };
     const kept = base.moves.slice(0, base.at);
     const move: GameMove = { ply: base.from + kept.length + 1, san: m.san, uci, fenAfter: c.fen() };
-    setBranch({ from: base.from, moves: [...kept, move], at: kept.length + 1 });
+    setBranch({
+      from: base.from,
+      back: base.back,
+      title: WHAT_IF,
+      moves: [...kept, move],
+      at: kept.length + 1,
+    });
   };
+  /** Puts a line on the board, first move played, so the player can step through it or change it. */
+  const openLine = (title: string, from: number, uci: string[]) => {
+    const c = new Chess(fenAt(game, from));
+    const moves: GameMove[] = [];
+    for (const u of uci) {
+      const m = playUci(c, u);
+      if (!m) break;
+      moves.push({ ply: from + moves.length + 1, san: m.san, uci: u, fenAfter: c.fen() });
+    }
+    setBranch({ from, moves, at: Math.min(1, moves.length), title, back: ply });
+  };
+  const slips = (analysis?.moves ?? []).filter(
+    (m) => isSerious(m.classification) && (!game.playerColor || m.color === game.playerColor),
+  );
+  const nextSlip = slips.find((m) => m.ply > (branch?.back ?? ply));
+  const lastSlip = slips.findLast((m) => m.ply < (branch?.back ?? ply));
 
   const save = async () => {
     await db.positions.put({
@@ -374,6 +415,16 @@ function Lab({
               </button>
             </div>
           </div>
+          {slips.length > 0 && !guess && (
+            <div className="row" style={{ marginTop: '0.5rem' }}>
+              <button className="btn" disabled={!lastSlip} onClick={() => lastSlip && go(lastSlip.ply)}>
+                Previous mistake
+              </button>
+              <button className="btn" disabled={!nextSlip} onClick={() => nextSlip && go(nextSlip.ply)}>
+                Next mistake
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="side stack">
@@ -381,7 +432,9 @@ function Lab({
             <div className="stack" role="status" style={{ '--gap': '0.4rem' } as React.CSSProperties}>
               <span>
                 {running
-                  ? `Analysing this game, ${queue.total ? Math.round((100 * queue.done) / queue.total) : 0}%`
+                  ? queue.total && queue.done === queue.total
+                    ? 'Double-checking the key moments'
+                    : `Analysing this game, ${queue.total ? Math.round((100 * queue.done) / queue.total) : 0}%`
                   : 'Waiting for its turn'}
               </span>
               <div className="progress">
@@ -438,41 +491,86 @@ function Lab({
           {branch && (
             <div className="panel stack">
               <div className="row between">
-                <h2>Your variation</h2>
-                <button className="btn" onClick={() => go(branch.from)}>
+                <h2>{branch.title}</h2>
+                <button className="btn" onClick={() => go(branch.back)}>
                   Back to the game
                 </button>
               </div>
-              <div className="row num" style={{ '--gap': '0.25rem' } as React.CSSProperties}>
-                {branch.moves.map((m, i) => (
-                  <button
-                    key={i}
-                    className="btn"
-                    style={{
-                      minHeight: '2rem',
-                      padding: '0 0.6rem',
-                      ...(branch.at === i + 1 ? { borderColor: 'var(--violet)' } : {}),
-                    }}
-                    onClick={() => setBranch({ ...branch, at: i + 1 })}
-                  >
-                    {(m.ply % 2 === 1 || i === 0) && moveLabel(m.ply, m.ply % 2 ? 'w' : 'b')} {m.san}
-                  </button>
-                ))}
-              </div>
-              {live.error ? (
-                <p className="bad">{live.error}</p>
+              {branch.moves.length > 0 ? (
+                <div className="row num" style={{ '--gap': '0.25rem' } as React.CSSProperties}>
+                  {branch.moves.map((m, i) => (
+                    <button
+                      key={i}
+                      className="btn"
+                      aria-current={branch.at === i + 1}
+                      style={{
+                        minHeight: '2rem',
+                        padding: '0 0.6rem',
+                        ...(branch.at === i + 1 ? { borderColor: 'var(--violet)' } : {}),
+                      }}
+                      onClick={() => setBranch({ ...branch, at: i + 1 })}
+                    >
+                      {(m.ply % 2 === 1 || i === 0) && moveLabel(m.ply, m.ply % 2 ? 'w' : 'b')} {m.san}
+                    </button>
+                  ))}
+                </div>
               ) : (
-                <EngineLines evaluation={live.evaluation} onPlay={addMove} />
+                <p>
+                  Move a {turnOf(fen) === 'w' ? 'white' : 'black'} piece on the board. You will see what the
+                  move does and whether it is any good.
+                </p>
               )}
+              <div className="row">
+                <button
+                  className="btn"
+                  disabled={!live.evaluation?.lines[0]?.moves[0]}
+                  onClick={() => {
+                    const best = live.evaluation?.lines[0]?.moves[0];
+                    if (best) addMove(best);
+                  }}
+                >
+                  Play the engine’s move
+                </button>
+                {branch.at > 0 && (
+                  <button className="btn" onClick={() => setBranch({ ...branch, at: branch.at - 1 })}>
+                    Undo
+                  </button>
+                )}
+              </div>
             </div>
           )}
+          {branch && branch.at > 0 && (
+            <>
+              {verdict.pending && (
+                <p className="dim" role="status">
+                  Checking {last?.san}…
+                </p>
+              )}
+              {verdict.failed && <p className="bad">The engine could not judge this move.</p>}
+              {verdict.move && (
+                <MoveCard
+                  move={verdict.move}
+                  hidden={false}
+                  game={{ ...line, playerColor: game.playerColor }}
+                  profile={profile}
+                  practise={false}
+                />
+              )}
+            </>
+          )}
+          {branch &&
+            (live.error ? (
+              <p className="bad">{live.error}</p>
+            ) : (
+              <EngineLines evaluation={live.evaluation} onPlay={addMove} />
+            ))}
 
           <div className="tabs" role="tablist" aria-label="Review">
             {(
               [
                 ['summary', 'Summary'],
                 ['moves', 'Move by move'],
-                ['deep', 'Deep analysis'],
+                ['deep', 'Engine'],
               ] as [Tab, string][]
             ).map(([k, label]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
@@ -500,21 +598,56 @@ function Lab({
             <p className="dim">The summary appears when the analysis is finished.</p>
           )}
 
+          {tab !== 'summary' && analysis && !branch && (
+            <MoveCard
+              key={ply}
+              move={current}
+              hidden={!!hidden}
+              game={game}
+              profile={profile}
+              upcoming={nextMove}
+              onRetry={canRetry(ply) ? () => setParams({ retry: String(ply) }) : undefined}
+              onReveal={() => setGuess(false)}
+              onSpeak={speech.supported ? speech.speak : undefined}
+            >
+              {current && (
+                <div className="actions">
+                  {current.bestUci && current.bestUci !== current.uci && current.loss >= 0.02 && (
+                    <button
+                      className={`btn ${isError(current.classification) ? 'primary' : ''}`}
+                      onClick={() => openLine('The better move', ply - 1, current.altLines[0]?.uci ?? [])}
+                    >
+                      Better move
+                    </button>
+                  )}
+                  {current.cause &&
+                    !current.cause.kind.startsWith('missed') &&
+                    current.replyUci.length > 0 && (
+                      <button
+                        className="btn"
+                        onClick={() => openLine('What goes wrong', ply, current.replyUci)}
+                      >
+                        What goes wrong
+                      </button>
+                    )}
+                  <button className="btn" onClick={() => openLine(WHAT_IF, ply - 1, [])}>
+                    Try another move
+                  </button>
+                </div>
+              )}
+            </MoveCard>
+          )}
+          {tab !== 'summary' && analysis && analysis.version < ANALYSIS_VERSION && !running && !waiting && (
+            <div className="note row between">
+              <span>This review was made with an older, shallower analysis.</span>
+              <button className="btn" onClick={() => analyse(analysis.preset)}>
+                Update analysis
+              </button>
+            </div>
+          )}
+
           {tab === 'moves' && (
             <>
-              {analysis && !branch && (
-                <MoveCard
-                  key={ply}
-                  move={current}
-                  hidden={!!hidden}
-                  game={game}
-                  profile={profile}
-                  upcoming={nextMove}
-                  onRetry={canRetry(ply) ? () => setParams({ retry: String(ply) }) : undefined}
-                  onReveal={() => setGuess(false)}
-                  onSpeak={speech.supported ? speech.speak : undefined}
-                />
-              )}
               <MoveList
                 moves={game.moves}
                 analysis={guess ? undefined : analysis?.moves}
@@ -561,17 +694,11 @@ function Lab({
                 <div className="row between">
                   <span className="small dim">
                     Game analysed at {analysis.preset} depth with {analysis.engine}.
-                    {analysis.version < ANALYSIS_VERSION && ' A newer method is available.'}
                   </span>
                   <div className="row">
                     {analysis.preset !== 'deep' && (
                       <button className="btn" disabled={running} onClick={() => analyse('deep')}>
                         Re-analyse deeply
-                      </button>
-                    )}
-                    {analysis.version < ANALYSIS_VERSION && (
-                      <button className="btn" disabled={running} onClick={() => analyse(analysis.preset)}>
-                        Update analysis
                       </button>
                     )}
                   </div>
@@ -606,116 +733,6 @@ function Lab({
         </div>
       </Modal>
     </Page>
-  );
-}
-
-function MoveCard({
-  move,
-  hidden,
-  game,
-  profile,
-  upcoming,
-  onRetry,
-  onReveal,
-  onSpeak,
-}: {
-  move?: MoveAnalysis;
-  hidden: boolean;
-  game: Game;
-  profile: PlayerProfile;
-  upcoming?: MoveAnalysis;
-  onRetry?: () => void;
-  onReveal: () => void;
-  onSpeak?: (t: string) => void;
-}) {
-  if (!move)
-    return (
-      <div className="panel">
-        <h2>Starting position</h2>
-        <p className="dim">
-          {upcoming ? `Step forward to see ${upcoming.color === 'w' ? 'White' : 'Black'}’s first move.` : ''}
-        </p>
-      </div>
-    );
-  if (hidden)
-    return (
-      <div className="panel stack">
-        <h2>
-          {moveLabel(move.ply, move.color)} {move.san} was not your best
-        </h2>
-        <p>There was something better here. Find it before looking.</p>
-        <div className="row">
-          {onRetry && (
-            <button className="btn primary" onClick={onRetry}>
-              Try the position
-            </button>
-          )}
-          <button className="btn" onClick={onReveal}>
-            Reveal
-          </button>
-        </div>
-      </div>
-    );
-  const x = explainMove(move, game, profile.explanation);
-  const voice = move.color === game.playerColor ? remark(profile.coachStyle, move) : '';
-  const brief = profile.coachStyle === 'minimal';
-  return (
-    <div className="panel stack" aria-live="polite" style={{ '--gap': '0.75rem' } as React.CSSProperties}>
-      <div className="row between" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-        <h2>
-          <span className={`c-${move.classification}`} aria-hidden>
-            {CLASS_INFO[move.classification].symbol}{' '}
-          </span>
-          {x.headline}
-        </h2>
-        {onSpeak && (
-          <button
-            className="btn icon ghost"
-            onClick={() =>
-              onSpeak(
-                [x.headline, x.what, x.why, x.instead, x.spot]
-                  .filter(Boolean)
-                  .join('. ')
-                  .replace(/\.\./g, '.'),
-              )
-            }
-            aria-label="Read this aloud"
-          >
-            <Volume2 size={18} />
-          </button>
-        )}
-      </div>
-      <p>{x.what}</p>
-      {!brief && x.why && <p>{x.why}</p>}
-      {x.instead && (
-        <p>
-          <strong>{x.instead}</strong>
-        </p>
-      )}
-      {x.line && (
-        <p className="note num">
-          <span className="small dim">{x.line.label}</span>
-          <br />
-          {x.line.text}
-        </p>
-      )}
-      {!brief && x.spot && <p className="dim">{x.spot}</p>}
-      {voice && <p className="dim">“{voice}”</p>}
-      {(onRetry || x.practise) && (
-        <div className="row">
-          {onRetry && (
-            <button className="btn primary" onClick={onRetry}>
-              Try this position again
-            </button>
-          )}
-          {x.practise && (
-            <Link className="btn" to={`/training?focus=${x.practise.skill}`}>
-              {x.practise.text.replace(/\.$/, '')}
-            </Link>
-          )}
-        </div>
-      )}
-    </div>
   );
 }
 

@@ -13,15 +13,17 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '@/app/store';
 import { Board } from '@/components/Board';
 import { EngineLines } from '@/components/EngineLines';
+import { MoveCard } from '@/components/MoveCard';
 import { PositionNotes } from '@/components/PositionNotes';
 import { Choices, EvalBar, MoveList, Page } from '@/components/ui';
 import { gameEnd, playUci, START_FEN, uciOf, validateFen } from '@/core/chess/game';
 import { startPosition } from '@/features/sparring/startPosition';
 import { useProfile, useRating } from '@/hooks/data';
 import { useLiveEval } from '@/hooks/liveEval';
+import { useVerdict } from '@/hooks/verdict';
 import { splitPgn } from '@/services/importer/pgn';
 import { db } from '@/services/storage/db';
-import type { Color, GameMove } from '@/types';
+import type { Color, GameMove, MoveAnalysis } from '@/types';
 import { newId } from '@/utils/rng';
 
 type Preset = 'quick' | 'standard' | 'deep' | 'expert';
@@ -61,6 +63,7 @@ export function Analysis() {
     preset === 'expert'
       ? { multipv: expert.lines, nodes: expert.nodes, infinite: expert.unlimited }
       : { multipv: PRESETS[preset].lines, nodes: PRESETS[preset].nodes };
+  const verdict = useVerdict({ initialFen: doc.start, moves: line }, on);
   const live = useLiveEval({ fen: doc.start, moves: line.map((m) => m.uci) }, { enabled: on && !over, ...o });
 
   const move = (uci: string) => {
@@ -73,6 +76,18 @@ export function Analysis() {
       moves: [...line, { ply: doc.at + 1, san: m.san, uci: uciOf(m), fenAfter: c.fen() }],
       at: doc.at + 1,
     });
+  };
+  /** Swaps the last move for the better one and lines up how it continues. */
+  const instead = (v: MoveAnalysis) => {
+    const kept = doc.moves.slice(0, doc.at - 1);
+    const c = new Chess(kept.at(-1)?.fenAfter ?? doc.start);
+    const moves = [...kept];
+    for (const u of v.altLines[0]?.uci ?? []) {
+      const m = playUci(c, u);
+      if (!m) break;
+      moves.push({ ply: moves.length + 1, san: m.san, uci: u, fenAfter: c.fen() });
+    }
+    setDoc({ ...doc, moves, at: doc.at });
   };
   const load = () => {
     const text = input.trim();
@@ -189,6 +204,28 @@ export function Analysis() {
             <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> Show the engine’s
             view
           </label>
+          {on && verdict.pending && (
+            <p className="dim" role="status">
+              Checking {line.at(-1)?.san}…
+            </p>
+          )}
+          {on && verdict.move && profile && (
+            <MoveCard
+              move={verdict.move}
+              hidden={false}
+              game={{ initialFen: doc.start, moves: line, playerColor: null }}
+              profile={profile}
+              practise={false}
+            >
+              {verdict.move.bestUci !== verdict.move.uci && verdict.move.loss >= 0.02 && (
+                <div className="row">
+                  <button className="btn" onClick={() => instead(verdict.move!)}>
+                    Play {verdict.move.bestSan} instead
+                  </button>
+                </div>
+              )}
+            </MoveCard>
+          )}
           {on && (
             <>
               <Choices

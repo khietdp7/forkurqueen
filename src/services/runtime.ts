@@ -5,12 +5,23 @@ import { loadOpenings } from '@/core/chess/openings';
 import { ANALYSIS_VERSION } from '@/core/classification/classify';
 import { workerTransport } from '@/core/engine/browser';
 import { Engine, isAbort } from '@/core/engine/engine';
+import { EnginePool } from '@/core/engine/pool';
 import { PERFORMANCE, useApp } from '@/app/store';
 import type { AnalysisPreset, Score } from '@/types';
 import { db, evalCache } from './storage/db';
 import { saveAnalysis } from './storage/repo';
 
 export const engine = new Engine(workerTransport, evalCache);
+/** Reviews and what-if verdicts use several engines, and leave cores free for the page itself. */
+export const pool = new EnginePool(
+  () => new Engine(workerTransport, evalCache),
+  () => {
+    const cores = navigator.hardwareConcurrency || 2;
+    const mode = useApp.getState().settings.performance;
+    if (mode === 'saver') return 1;
+    return mode === 'high' ? Math.min(6, cores - 2) : Math.min(3, Math.floor(cores / 2));
+  },
+);
 export const perf = () => PERFORMANCE[useApp.getState().settings.performance];
 
 export interface QueueItem {
@@ -61,10 +72,13 @@ async function run() {
       const ctl = (controller = new AbortController());
       if (game && game.moves.length) {
         try {
-          engine.setHash(perf().hash);
-          const analysis = await analyzeGame(game, engine, await loadOpenings(), {
+          pool.setHash(perf().hash);
+          const width = pool.size;
+          const analysis = await analyzeGame(game, pool, await loadOpenings(), {
             preset: next.preset,
-            scale: perf().scale,
+            // With one engine the full budget would take too long.
+            scale: perf().scale * (width > 1 ? 1 : 0.5),
+            width,
             signal: ctl.signal,
             priority: 4,
             gate,
@@ -85,6 +99,7 @@ async function run() {
       persist();
     }
   } finally {
+    pool.trim();
     running = false;
   }
 }
@@ -144,6 +159,8 @@ export async function analyzePending(profileId: string, limit = 20): Promise<num
   const pending = games
     .filter((g) => (g.analyzedVersion ?? 0) < ANALYSIS_VERSION && g.moves.length > 1)
     .slice(0, limit);
-  useQueue.getState().add(pending.map((g) => ({ gameId: g.id, preset: 'quick' })));
+  // A refresh never replaces a deeper analysis with a shallower one.
+  const old = await db.analyses.bulkGet(pending.map((g) => g.id));
+  useQueue.getState().add(pending.map((g, i) => ({ gameId: g.id, preset: old[i]?.preset ?? 'quick' })));
   return pending.length;
 }

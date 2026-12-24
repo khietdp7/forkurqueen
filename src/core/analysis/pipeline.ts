@@ -2,7 +2,6 @@
  * The one shared analysis pipeline. Imported, sparring, training and scenario games all
  * go through analyzeGame(); only the stored source and assistance record differ.
  */
-import { Chess } from 'chess.js';
 import type {
   AnalysisPreset,
   Color,
@@ -10,37 +9,31 @@ import type {
   Game,
   GameAnalysis,
   MoveAnalysis,
-  MoveClass,
   Phase,
   Score,
 } from '@/types';
-import { hangingPieces, parseBoard, PIECE_VALUE, toIndex, turnOf } from '../chess/board';
-import { fenBefore, lineToSan, phaseOf } from '../chess/game';
+import { fenBefore } from '../chess/game';
 import type { OpeningBook } from '../chess/openings';
-import {
-  ANALYSIS_VERSION,
-  classify,
-  gameAccuracy,
-  isError,
-  isSerious,
-  lossOf,
-  moveAccuracy,
-} from '../classification/classify';
+import { ANALYSIS_VERSION, gameAccuracy, isSerious } from '../classification/classify';
 import { aborted, type Evaluator } from '../engine/engine';
 import { enginePositionAt } from '../engine/position';
-import { expectedScore } from '../engine/score';
-import { findCause, leadMotif } from '../tactics/cause';
+import { compare, judgeMove } from './judge';
 
 export const PRESETS: Record<AnalysisPreset, { nodes: number; multipv: number; verifyFactor: number }> = {
-  quick: { nodes: 25_000, multipv: 2, verifyFactor: 4 },
-  standard: { nodes: 100_000, multipv: 2, verifyFactor: 4 },
-  deep: { nodes: 400_000, multipv: 3, verifyFactor: 3 },
+  quick: { nodes: 40_000, multipv: 2, verifyFactor: 4 },
+  standard: { nodes: 250_000, multipv: 3, verifyFactor: 4 },
+  deep: { nodes: 1_000_000, multipv: 3, verifyFactor: 3 },
 };
+
+/** Every move that would be called an inaccuracy or worse is above this, so all of them are searched twice. */
+const VERIFY_LOSS = 0.04;
 
 export interface AnalyzeOptions {
   preset: AnalysisPreset;
   /** Device profile multiplier on node budgets. */
   scale?: number;
+  /** How many positions the engine can work on at once. */
+  width?: number;
   signal?: AbortSignal;
   priority?: number;
   /** Awaited between positions, which is how pause works. */
@@ -48,17 +41,21 @@ export interface AnalyzeOptions {
   onProgress?: (done: number, total: number, scores: Score[]) => void;
 }
 
-/** Net piece material (pawns) a move leaves on offer; 0 when it is under two pawns. */
-function sacrificeOf(fen: string, uci: string, mover: Color): number {
-  const c = new Chess(fen);
-  c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-  const before = parseBoard(fen);
-  const after = parseBoard(c.fen());
-  const captured = before[toIndex(uci.slice(2, 4))];
-  const offered = hangingPieces(after, mover).filter((h) => h.piece.type !== 'p')[0];
-  if (!offered) return 0;
-  const net = offered.gain - (captured ? PIECE_VALUE[captured.type] : 0);
-  return net >= 2 ? net : 0;
+/** Runs `job` over all items, `width` at a time. The first failure stops the rest. */
+async function inParallel<T>(items: T[], width: number, job: (item: T) => Promise<void>) {
+  let next = 0;
+  let failed = false;
+  const lane = async () => {
+    while (next < items.length && !failed) {
+      try {
+        await job(items[next++]!);
+      } catch (e) {
+        failed = true;
+        throw e;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(width, items.length) }, lane));
 }
 
 export async function analyzeGame(
@@ -70,130 +67,71 @@ export async function analyzeGame(
   const preset = PRESETS[opts.preset];
   const nodes = Math.round(preset.nodes * (opts.scale ?? 1));
   const n = game.moves.length;
+  const width = Math.max(1, opts.width ?? 1);
   const evals: EngineEvaluation[] = [];
-  const check = async () => {
+  const evalAt = async (ply: number, factor = 1) => {
     await opts.gate?.();
     if (opts.signal?.aborted) throw aborted();
-  };
-  const evalAt = (ply: number, factor = 1) =>
-    engine.evaluate(enginePositionAt(game, ply), {
+    evals[ply] = await engine.evaluate(enginePositionAt(game, ply), {
       nodes: nodes * factor,
       multipv: preset.multipv,
       signal: opts.signal,
       priority: opts.priority ?? 3,
     });
+  };
 
-  const total = n + 1;
-  for (let ply = 0; ply <= n; ply++) {
-    await check();
-    evals.push(await evalAt(ply));
-    opts.onProgress?.(
-      ply + 1,
-      total,
-      evals.map((e) => e.lines[0]!.score),
-    );
-  }
+  let done = 0;
+  await inParallel(
+    Array.from({ length: n + 1 }, (_, i) => i),
+    width,
+    async (ply) => {
+      await evalAt(ply);
+      done++;
+      // Positions can finish out of order; the graph only gets the unbroken part.
+      let ready = 0;
+      while (evals[ready]) ready++;
+      opts.onProgress?.(
+        done,
+        n + 1,
+        evals.slice(0, ready).map((e) => e.lines[0]!.score),
+      );
+    },
+  );
 
   const { bookPly } = book.identify(game.moves);
   const fromStart = game.initialFen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w');
-  const moves: MoveAnalysis[] = [];
-  const verifiedPly = new Set<number>();
-  const deepen = async (ply: number) => {
-    if (verifiedPly.has(ply)) return;
-    await check();
-    evals[ply] = await evalAt(ply, preset.verifyFactor);
-    verifiedPly.add(ply);
-  };
-
-  for (let ply = 1; ply <= n; ply++) {
-    const gm = game.moves[ply - 1]!;
-    const fen = fenBefore(game, ply);
-    const color = turnOf(fen);
-    const inBook = fromStart && ply <= bookPly;
-    const read = () => {
-      const b = evals[ply - 1]!;
-      const a = evals[ply]!;
-      const best = b.lines[0]!;
-      const eb = expectedScore(best.score, color);
-      const ea = expectedScore(a.lines[0]!.score, color);
-      const playedIsBest = best.moves[0] === gm.uci;
-      const second = b.lines[1] ? expectedScore(b.lines[1].score, color) : null;
-      return { b, a, best, eb, ea: playedIsBest ? eb : ea, playedIsBest, second };
-    };
-    let s = read();
-    // Anything we are about to criticise or celebrate gets a deeper look first.
-    const interesting = () => {
-      const loss = lossOf({ expectedBefore: s.eb, expectedAfter: s.ea, playedIsBest: s.playedIsBest });
-      const gap = s.second === null ? 0 : s.eb - s.second;
-      return loss >= 0.08 || (loss < 0.02 && gap >= 0.12 && !inBook);
-    };
-    if (interesting()) {
-      await deepen(ply - 1);
-      await deepen(ply);
-      s = read();
+  const inBook = (ply: number) => fromStart && ply <= bookPly;
+  const verified = new Set<number>();
+  // Anything we are about to criticise or celebrate gets a deeper look first. A deeper result can make a
+  // neighbour interesting too, so repeat until nothing new turns up.
+  for (;;) {
+    const again = new Set<number>();
+    for (let ply = 1; ply <= n; ply++) {
+      const s = compare(fenBefore(game, ply), game.moves[ply - 1]!.uci, evals[ply - 1]!, evals[ply]!);
+      if (s.loss >= VERIFY_LOSS || (s.loss < 0.02 && s.gap >= 0.12 && !inBook(ply)))
+        [ply - 1, ply].forEach((p) => !verified.has(p) && again.add(p));
     }
-    const verified = verifiedPly.has(ply - 1) && verifiedPly.has(ply);
-    const legal = new Chess(fen).moves().length;
-    const prev = moves[ply - 2];
-    const prevUci = game.moves[ply - 2]?.uci;
-    const input = {
-      expectedBefore: s.eb,
-      expectedAfter: s.ea,
-      expectedSecond: s.second,
-      playedIsBest: s.playedIsBest,
-      legalMoves: legal,
-      inBook,
-      opponentLoss: prev?.loss ?? 0,
-      sacrifice: verified ? sacrificeOf(fen, gm.uci, color) : 0,
-      isRecapture:
-        !!prevUci && prevUci.slice(2, 4) === gm.uci.slice(2, 4) && game.moves[ply - 2]!.san.includes('x'),
-      verified,
-    };
-    const classification: MoveClass = classify(input);
-    const loss = lossOf(input);
-    const scored = classification !== 'forced' && classification !== 'book';
-    const reply = s.a.lines[0]!.moves;
-    const bestLine = s.best.moves;
-    const lead = leadMotif(fen, [gm.uci, ...reply]);
-    moves.push({
-      ply,
-      color,
-      san: gm.san,
-      uci: gm.uci,
-      phase: phaseOf(fen, ply),
-      classification,
-      expectedBefore: s.eb,
-      expectedAfter: s.ea,
-      loss,
-      accuracy: moveAccuracy(loss),
-      scored,
-      scoreBefore: s.best.score,
-      scoreAfter: s.a.lines[0]!.score,
-      bestUci: bestLine[0] ?? null,
-      bestSan: lineToSan(fen, bestLine, 1)[0] ?? null,
-      bestLine: lineToSan(fen, bestLine, 10),
-      altLines: s.b.lines.map((l) => ({
-        score: l.score,
-        uci: l.moves.slice(0, 10),
-        san: lineToSan(fen, l.moves, 10),
-      })),
-      replyLine: lineToSan(gm.fenAfter, reply, 10),
-      replyUci: reply.slice(0, 10),
-      events: lead ? [lead] : [],
-      cause:
-        isError(classification) && !s.playedIsBest
-          ? findCause({
-              fen,
-              played: gm.uci,
-              bestLine,
-              replyLine: reply,
-              scoreBefore: s.best.score,
-              scoreAfter: s.a.lines[0]!.score,
-            })
-          : undefined,
-      verified,
+    if (!again.size) break;
+    await inParallel([...again], width, async (ply) => {
+      await evalAt(ply, preset.verifyFactor);
+      verified.add(ply);
     });
   }
+
+  const moves: MoveAnalysis[] = [];
+  for (let ply = 1; ply <= n; ply++)
+    moves.push(
+      judgeMove({
+        fen: fenBefore(game, ply),
+        move: { ...game.moves[ply - 1]!, ply },
+        previous: game.moves[ply - 2],
+        before: evals[ply - 1]!,
+        after: evals[ply]!,
+        inBook: inBook(ply),
+        opponentLoss: moves[ply - 2]?.loss ?? 0,
+        verified: verified.has(ply - 1) && verified.has(ply),
+      }),
+    );
 
   return {
     gameId: game.id,

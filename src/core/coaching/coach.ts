@@ -16,6 +16,7 @@ import type {
 import { PIECE_NAME } from '../chess/board';
 import { fenBefore, numberLine, opponentOf, resultFor } from '../chess/game';
 import { formatScore } from '../engine/score';
+import { ideaOf } from '../tactics/idea';
 import { describePurpose, purposeOf } from '../tactics/purpose';
 import { SKILLS, skillOfMistake } from '../player-model/evidence';
 
@@ -103,6 +104,8 @@ export interface Explanation {
   why: string;
   /** What to play instead. */
   instead?: string;
+  /** What the better move does. */
+  better?: string;
   /** How to recognise it. */
   spot?: string;
   practise?: { skill: SkillId; text: string };
@@ -141,9 +144,13 @@ export function explainMove(
   level: ExplanationLevel,
 ): Explanation {
   const mine = game.playerColor === null || game.playerColor === m.color;
-  const Your = mine ? 'Your' : 'Their';
-  const opp = mine ? 'your opponent' : 'you';
-  const verb = (singular: string, plural: string) => (mine ? singular : plural);
+  // When nobody in the game is the player, the sides go by their colours.
+  const neutral = game.playerColor === null;
+  const [mover, rival] = m.color === 'w' ? ['White', 'Black'] : ['Black', 'White'];
+  const Your = neutral ? `${mover}’s` : mine ? 'Your' : 'Their';
+  const your = neutral ? Your : Your.toLowerCase();
+  const opp = neutral ? rival! : mine ? 'your opponent' : 'you';
+  const verb = (singular: string, plural: string) => (neutral ? `${mover} is` : mine ? singular : plural);
   const fen = fenBefore(game, m.ply);
   const info = CLASS_INFO[m.classification];
   const c = m.cause;
@@ -157,18 +164,44 @@ export function explainMove(
     const ev = m.events[0];
     const motif = ev && ev.confidence === 'verified' ? MOTIF_INFO[ev.motif] : null;
     const good = ['brilliant', 'great', 'best', 'excellent'].includes(m.classification);
+    const idea = ideaOf(fen, [m.uci, ...m.replyUci], game.moves[m.ply - 2]?.uci.slice(2, 4));
+    const does =
+      idea === 'is checkmate'
+        ? 'Checkmate. The game is over.'
+        : good && motif
+          ? `It ${motif.does}.`
+          : idea
+            ? `It ${idea}.`
+            : '';
+    const lead = ['brilliant', 'great', 'miss', 'forced'].includes(m.classification)
+      ? info.meaning
+      : m.classification === 'book'
+        ? 'A known opening move.'
+        : '';
+    const e = m.expectedAfter;
+    const standing =
+      idea === 'is checkmate'
+        ? ''
+        : chance(e) === 'about equal'
+          ? 'The game is about equal.'
+          : `${neutral ? `${mover} is` : mine ? 'You are' : 'They are'} ${chance(e)}.`;
+    const only =
+      ['brilliant', 'great'].includes(m.classification) && m.altLines[1]
+        ? `The next best option, ${m.altLines[1].san[0]}, was clearly weaker.`
+        : '';
+    const alternative = best && m.classification === 'good' ? ideaOf(fen, m.altLines[0]?.uci ?? []) : null;
     return {
       headline:
         `${m.san} is ${m.classification === 'book' ? 'a book move' : m.classification === 'forced' ? 'the only legal move' : m.classification === 'miss' ? 'a missed chance' : `${/^[aeiou]/i.test(info.label) ? 'an' : 'a'} ${info.label.toLowerCase()} move`}`.replace(
           'a best move',
           'the best move',
         ),
-      what: good && motif ? `It ${motif.does}.` : info.meaning,
-      why:
-        good && m.classification !== 'best' && m.altLines[1] && m.classification !== 'excellent'
-          ? `The next best option, ${m.altLines[1].san[0]}, was clearly weaker.`
-          : '',
+      what:
+        [lead, does].filter(Boolean).join(' ') ||
+        'A quiet move. The engine finds nothing clearly better, and no single fact on the board explains why.',
+      why: [only, standing].filter(Boolean).join(' '),
       instead: best && m.classification === 'good' ? `${best} was slightly more accurate.` : undefined,
+      better: alternative ? `${best} ${alternative}.` : undefined,
       line:
         level !== 'beginner' && m.replyLine.length
           ? {
@@ -238,14 +271,19 @@ export function explainMove(
             })
           : null;
       if (purpose) {
-        const d = describePurpose(purpose, best!, { your: Your.toLowerCase(), opponent: opp });
+        const d = describePurpose(purpose, best!, { your, opponent: opp });
         what = d.what;
         spot = mine ? d.spot : undefined;
         uncertain = !purpose.material;
       } else {
         uncertain = true;
-        what = `The engine prefers ${best ?? 'another move'} here, and the difference is real.`;
-        why = `${shift(m, Your)} The reason is not a simple tactic, so rather than guess, here is the line it relies on.`;
+        const idea = ideaOf(fen, m.altLines[0]?.uci ?? [], game.moves[m.ply - 2]?.uci.slice(2, 4));
+        what = idea
+          ? `${best} ${idea}.`
+          : `The engine prefers ${best ?? 'another move'} here, and the difference is real.`;
+        why = idea
+          ? shift(m, Your)
+          : `${shift(m, Your)} The reason is not a simple tactic, so rather than guess, here is the line it relies on.`;
         spot = undefined;
       }
     }
@@ -256,11 +294,17 @@ export function explainMove(
       ? `${best} was better.`
       : `${best} was the move${m.bestLine.length > 1 ? `, for example ${numberLine(fen, m.bestLine.slice(0, level === 'advanced' ? 8 : 4))}` : ''}.`
     : undefined;
+  // Missed wins and quiet moves already say what the better move does.
+  const idea =
+    best && !['missed-win', 'missed-mate', 'unclear'].includes(c.kind)
+      ? ideaOf(fen, m.altLines[0]?.uci ?? [], game.moves[m.ply - 2]?.uci.slice(2, 4))
+      : null;
   return {
     headline: `${m.san} is ${m.classification === 'inaccuracy' ? 'an inaccuracy' : m.classification === 'miss' ? 'a missed chance' : `a ${info.label.toLowerCase()}`}${numbers}`,
     what,
     why,
     instead,
+    better: idea ? `${best} ${idea}.` : undefined,
     spot,
     practise: mine ? { skill, text: `Practise ${SKILLS[skill].plain}.` } : undefined,
     line: c.line.length

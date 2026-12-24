@@ -715,6 +715,15 @@ main {
   border-radius: 0.5rem;
   flex: none;
 }
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.actions .btn {
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+}
 .captured {
   display: flex;
   align-items: center;
